@@ -2,7 +2,9 @@ package com.example.trip_advisor_api.controller
 
 import com.example.trip_advisor_api.dto.CreateActivityRequest
 import com.example.trip_advisor_api.model.Activity
+import com.example.trip_advisor_api.model.Destination
 import com.example.trip_advisor_api.repository.ActivityRepository
+import com.example.trip_advisor_api.repository.DestinationRepository
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
@@ -11,13 +13,26 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/activities")
 class ActivityController(
-    private val activityRepository: ActivityRepository
+    private val activityRepository: ActivityRepository,
+    private val destinationRepository: DestinationRepository
 ) {
 
-    // Retrieve ALL activities
+    // Temporary helper for standalone testing picker
+    @GetMapping("/destinations")
+    fun getDestinationsForPicker(): ResponseEntity<List<Destination>> {
+        return ResponseEntity.ok(destinationRepository.findAll())
+    }
+
+    // Retrieve all activities, or filter by destinationId if provided
     @GetMapping
-    fun getAllActivities(): ResponseEntity<List<Activity>> {
-        val activities = activityRepository.findAll()
+    fun getAllActivities(
+        @RequestParam(required = false) destinationId: UUID?
+    ): ResponseEntity<List<Activity>> {
+        val activities = if (destinationId != null) {
+            activityRepository.findByDestinationId(destinationId)
+        } else {
+            activityRepository.findAll()
+        }
         return ResponseEntity.ok(activities)
     }
 
