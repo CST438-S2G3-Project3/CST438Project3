@@ -12,8 +12,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { authenticatedFetch } from "@/lib/api";
 
-const API_BASE_URL = "http://localhost:8080";
+// =========================================================
+// TYPES
+// =========================================================
 
 type Trip = {
   id: string;
@@ -25,11 +28,14 @@ type Trip = {
 };
 
 type CreateTripRequest = {
-  userId: string;
   name: string;
   startDate: string | null;
   endDate: string | null;
 };
+
+// =========================================================
+// TRIPS SCREEN
+// =========================================================
 
 export default function TripsScreen() {
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -46,22 +52,28 @@ export default function TripsScreen() {
   // Create Trip form state
   // ---------------------------------------------------------
 
-  const [userId, setUserId] = useState("");
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
   // ---------------------------------------------------------
-  // GET trips
+  // GET current user's trips
+  // GET /api/v1/trips/me
   // ---------------------------------------------------------
 
   const fetchTrips = useCallback(async () => {
     try {
       setError(null);
 
-      const response = await fetch(`${API_BASE_URL}/api/v1/trips`);
+      const response = await authenticatedFetch("/api/v1/trips/me");
 
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error(
+            "Your login session has expired. Please sign in again.",
+          );
+        }
+
         throw new Error(
           `Failed to load trips. Server returned ${response.status}.`,
         );
@@ -88,31 +100,49 @@ export default function TripsScreen() {
     fetchTrips();
   }, [fetchTrips]);
 
+  // ---------------------------------------------------------
+  // REFRESH
+  // ---------------------------------------------------------
+
   const handleRefresh = () => {
     setRefreshing(true);
     fetchTrips();
   };
 
   // ---------------------------------------------------------
-  // POST trip
+  // POST current user's trip
+  // POST /api/v1/trips
   // ---------------------------------------------------------
 
   const handleCreateTrip = async () => {
     setCreateError(null);
     setCreateMessage(null);
 
-    if (!userId.trim()) {
-      setCreateError("User ID is required.");
-      return;
-    }
-
     if (!name.trim()) {
       setCreateError("Trip name is required.");
       return;
     }
 
+    if (startDate.trim() && !isValidDate(startDate.trim())) {
+      setCreateError("Start date must use the format YYYY-MM-DD.");
+      return;
+    }
+
+    if (endDate.trim() && !isValidDate(endDate.trim())) {
+      setCreateError("End date must use the format YYYY-MM-DD.");
+      return;
+    }
+
+    if (
+      startDate.trim() &&
+      endDate.trim() &&
+      endDate.trim() < startDate.trim()
+    ) {
+      setCreateError("End date cannot be before the start date.");
+      return;
+    }
+
     const request: CreateTripRequest = {
-      userId: userId.trim(),
       name: name.trim(),
       startDate: startDate.trim() || null,
       endDate: endDate.trim() || null,
@@ -121,17 +151,18 @@ export default function TripsScreen() {
     try {
       setCreating(true);
 
-      const response = await fetch(`${API_BASE_URL}/api/v1/trips`, {
+      const response = await authenticatedFetch("/api/v1/trips", {
         method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
         body: JSON.stringify(request),
       });
 
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error(
+            "Your login session has expired. Please sign in again.",
+          );
+        }
+
         throw new Error(
           `Failed to create trip. Server returned ${response.status}.`,
         );
@@ -141,13 +172,13 @@ export default function TripsScreen() {
 
       setCreateMessage(`Created "${createdTrip.name}".`);
 
-      // Clear the trip fields after creation.
-      // Keep userId because the same user may create another trip.
+      // Clear the form after a successful POST.
       setName("");
       setStartDate("");
       setEndDate("");
 
-      // Reload trips so the new trip appears immediately.
+      // Reload the current user's trips so the newly created
+      // trip appears immediately.
       await fetchTrips();
     } catch (err) {
       console.error("Failed to create trip:", err);
@@ -163,7 +194,7 @@ export default function TripsScreen() {
   };
 
   // ---------------------------------------------------------
-  // Initial loading screen
+  // INITIAL LOADING SCREEN
   // ---------------------------------------------------------
 
   if (loading) {
@@ -172,11 +203,17 @@ export default function TripsScreen() {
         <SafeAreaView style={styles.centered}>
           <ActivityIndicator size="large" />
 
-          <ThemedText style={styles.loadingText}>Loading trips...</ThemedText>
+          <ThemedText style={styles.loadingText}>
+            Loading your trips...
+          </ThemedText>
         </SafeAreaView>
       </ThemedView>
     );
   }
+
+  // ---------------------------------------------------------
+  // PAGE
+  // ---------------------------------------------------------
 
   return (
     <ThemedView style={styles.container}>
@@ -201,13 +238,19 @@ export default function TripsScreen() {
               </ThemedText>
             </View>
 
-            <Pressable style={styles.refreshButton} onPress={handleRefresh}>
-              <ThemedText style={styles.buttonText}>Refresh</ThemedText>
+            <Pressable
+              style={styles.refreshButton}
+              onPress={handleRefresh}
+              disabled={refreshing}
+            >
+              <ThemedText style={styles.buttonText}>
+                {refreshing ? "Refreshing..." : "Refresh"}
+              </ThemedText>
             </Pressable>
           </View>
 
           {/* -------------------------------------------------
-              CREATE TRIP
+              CREATE TRIP FORM
           -------------------------------------------------- */}
 
           <ThemedView type="backgroundElement" style={styles.createContainer}>
@@ -217,19 +260,7 @@ export default function TripsScreen() {
               Add a new trip to your account.
             </ThemedText>
 
-            <View style={styles.formGroup}>
-              <ThemedText style={styles.formLabel}>User ID</ThemedText>
-
-              <TextInput
-                style={styles.input}
-                value={userId}
-                onChangeText={setUserId}
-                placeholder="UUID"
-                placeholderTextColor="#888"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
+            {/* Trip name */}
 
             <View style={styles.formGroup}>
               <ThemedText style={styles.formLabel}>Trip Name</ThemedText>
@@ -240,8 +271,11 @@ export default function TripsScreen() {
                 onChangeText={setName}
                 placeholder="Paris Vacation"
                 placeholderTextColor="#888"
+                editable={!creating}
               />
             </View>
+
+            {/* Dates */}
 
             <View style={styles.dateRow}>
               <View style={styles.dateField}>
@@ -254,6 +288,8 @@ export default function TripsScreen() {
                   placeholder="YYYY-MM-DD"
                   placeholderTextColor="#888"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!creating}
                 />
               </View>
 
@@ -267,13 +303,19 @@ export default function TripsScreen() {
                   placeholder="YYYY-MM-DD"
                   placeholderTextColor="#888"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!creating}
                 />
               </View>
             </View>
 
+            {/* Create error */}
+
             {createError ? (
               <ThemedText style={styles.errorText}>{createError}</ThemedText>
             ) : null}
+
+            {/* Create success */}
 
             {createMessage ? (
               <ThemedText style={styles.successText}>
@@ -281,13 +323,19 @@ export default function TripsScreen() {
               </ThemedText>
             ) : null}
 
+            {/* Create button */}
+
             <Pressable
               style={[styles.createButton, creating && styles.disabledButton]}
               onPress={handleCreateTrip}
               disabled={creating}
             >
               {creating ? (
-                <ActivityIndicator />
+                <View style={styles.creatingContent}>
+                  <ActivityIndicator />
+
+                  <ThemedText style={styles.buttonText}>Creating...</ThemedText>
+                </View>
               ) : (
                 <ThemedText style={styles.buttonText}>Create Trip</ThemedText>
               )}
@@ -313,7 +361,7 @@ export default function TripsScreen() {
           ) : null}
 
           {/* -------------------------------------------------
-              TRIP LIST
+              EMPTY STATE
           -------------------------------------------------- */}
 
           {!error && trips.length === 0 ? (
@@ -321,10 +369,14 @@ export default function TripsScreen() {
               <ThemedText type="subtitle">No trips yet</ThemedText>
 
               <ThemedText style={styles.emptyText}>
-                Create a trip and it will appear here.
+                Create your first trip using the form above.
               </ThemedText>
             </View>
           ) : null}
+
+          {/* -------------------------------------------------
+              TRIP LIST
+          -------------------------------------------------- */}
 
           {!error &&
             trips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
@@ -363,7 +415,7 @@ function TripCard({ trip }: { trip: Trip }) {
 }
 
 // =========================================================
-// DATE FORMATTING
+// DATE HELPERS
 // =========================================================
 
 function formatDate(date: string | null) {
@@ -378,6 +430,29 @@ function formatDate(date: string | null) {
     day: "numeric",
     year: "numeric",
   });
+}
+
+function isValidDate(date: string) {
+  // Validate YYYY-MM-DD format first.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+
+  const parsedDate = new Date(`${date}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return false;
+  }
+
+  // Make sure JavaScript did not silently normalize an
+  // invalid date such as 2026-02-31.
+  const [year, month, day] = date.split("-").map(Number);
+
+  return (
+    parsedDate.getFullYear() === year &&
+    parsedDate.getMonth() + 1 === month &&
+    parsedDate.getDate() === day
+  );
 }
 
 // =========================================================
@@ -407,6 +482,10 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
 
+  // -------------------------------------------------------
+  // HEADER
+  // -------------------------------------------------------
+
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -432,6 +511,10 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "600",
   },
+
+  // -------------------------------------------------------
+  // SCROLL VIEW
+  // -------------------------------------------------------
 
   tripList: {
     flex: 1,
@@ -488,6 +571,7 @@ const styles = StyleSheet.create({
   createButton: {
     backgroundColor: "#2196F3",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 8,
@@ -495,6 +579,12 @@ const styles = StyleSheet.create({
 
   disabledButton: {
     opacity: 0.5,
+  },
+
+  creatingContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
 
   errorText: {

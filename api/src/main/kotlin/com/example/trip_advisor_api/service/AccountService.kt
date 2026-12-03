@@ -24,17 +24,10 @@ class AccountService(
 
     @Transactional
     fun removeAccount(authorizationHeader: String?) {
-        val accessToken = authorizationHeader
-            ?.takeIf { it.startsWith("Bearer ") }
-            ?.removePrefix("Bearer ")
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?: throw ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "A valid access token is required"
+        val userId =
+            getAuthenticatedUserIdFromAuthorization(
+                authorizationHeader
             )
-
-        val userId = getAuthenticatedUserId(accessToken)
 
         deleteSupabaseAuthUser(userId)
 
@@ -78,6 +71,23 @@ class AccountService(
             .executeUpdate()
 
         deleteSupabaseAuthUser(userId)
+    }
+
+    fun getAuthenticatedUserIdFromAuthorization(
+        authorizationHeader: String?
+    ): UUID {
+
+        val accessToken = authorizationHeader
+            ?.takeIf { it.startsWith("Bearer ") }
+            ?.removePrefix("Bearer ")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: throw ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "A valid access token is required"
+            )
+
+        return getAuthenticatedUserId(accessToken)
     }
 
     private fun getAuthenticatedUserId(accessToken: String): UUID {

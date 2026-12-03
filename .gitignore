@@ -19,6 +19,9 @@ android/build/
 android/app/build/
 ios/build/
 
+# Kotlin local compiler/cache files
+.kotlin/
+
 # OS files
 .DS_Store
 

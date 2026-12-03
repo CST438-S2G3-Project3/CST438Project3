@@ -11,41 +11,17 @@ export default function RootLayout() {
     <ThemeProvider value={DarkTheme}>
       <AnimatedSplashOverlay />
 
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        <Stack.Screen name="index" />
+
         <Stack.Screen
-          name="index"
+          name="(authenticated)"
           options={{
-            title: "Login",
             headerShown: false,
-          }}
-        />
-
-        <Stack.Screen
-          name="home"
-          options={{
-            title: "Home",
-            headerShown: false,
-          }}
-        />
-
-        <Stack.Screen
-          name="trips"
-          options={{
-            title: "Trips",
-          }}
-        />
-
-        <Stack.Screen
-          name="explore"
-          options={{
-            title: "Explore",
-          }}
-        />
-
-        <Stack.Screen
-          name="account"
-          options={{
-            title:"Account",
           }}
         />
       </Stack>
