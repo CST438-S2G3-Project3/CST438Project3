@@ -3,15 +3,15 @@ import {
     View,
     Text,
     FlatList,
+    ScrollView,
     TextInput,
     TouchableOpacity,
     StyleSheet,
     ActivityIndicator,
-    Alert,      // Added for mobile confirmation popups
-    Platform,   // Added to detect if we are on web vs. mobile
+    Alert,
+    Platform,
 } from 'react-native';
 
-// 1. Describe the shape of an Activity coming from your Spring Boot API
 interface Activity {
     id: string;
     destinationId: string;
@@ -20,10 +20,18 @@ interface Activity {
     createdAt: string;
 }
 
-// You can easily adjust this URL if your backend port changes
+interface Destination {
+    id: string;
+    tripId: string;
+    name: string;
+    location?: string | null;
+}
+
 const API_URL = 'http://localhost:8080/api/v1/activities';
 
 export default function ActivitiesScreen() {
+    const [destinations, setDestinations] = useState<Destination[]>([]);
+    const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null);
     const [activities, setActivities] = useState<Activity[]>([]);
     const [loading, setLoading] = useState(true);
     const [newTitle, setNewTitle] = useState('');
@@ -31,16 +39,46 @@ export default function ActivitiesScreen() {
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    // Run fetchActivities once when the screen first loads
+    // 1. Load destinations once on mount
     useEffect(() => {
-        fetchActivities();
+        fetchDestinations();
     }, []);
 
-    // GET route: Fetch all activities to show on the screen
-    const fetchActivities = async () => {
+    // 2. Re-fetch activities whenever the selected destination changes
+    useEffect(() => {
+        if (selectedDestinationId) {
+            fetchActivities(selectedDestinationId);
+        }
+    }, [selectedDestinationId]);
+
+    const fetchDestinations = async () => {
         try {
             setErrorMessage(null);
-            const response = await fetch(API_URL);
+            const response = await fetch(`${API_URL}/destinations`);
+            if (!response.ok) {
+                throw new Error(`GET destinations failed with status: ${response.status}`);
+            }
+
+            const data: Destination[] = await response.json();
+            setDestinations(data);
+
+            if (data.length > 0) {
+                setSelectedDestinationId(data[0].id);
+            } else {
+                setLoading(false);
+            }
+        } catch (error) {
+            console.error('Error fetching destinations:', error);
+            setErrorMessage('Could not load destinations. Is the API running?');
+            setLoading(false);
+        }
+    };
+
+    const fetchActivities = async (destinationId: string) => {
+        try {
+            setLoading(true);
+            setErrorMessage(null);
+            const response = await fetch(`${API_URL}?destinationId=${destinationId}`);
 
             if (!response.ok) {
                 throw new Error(`GET failed with status: ${response.status}`);
@@ -56,16 +94,15 @@ export default function ActivitiesScreen() {
         }
     };
 
-    // POST route: Create a new activity and refresh the list
     const handleAddActivity = async () => {
-        if (!newTitle.trim()) return;
+        if (!newTitle.trim() || !selectedDestinationId) return;
 
         try {
             setSubmitting(true);
             setErrorMessage(null);
 
             const payload = {
-                destinationId: 'c817132d-4305-4c7e-b270-fb24bc6661a2', // Paris destination UUID
+                destinationId: selectedDestinationId,
                 title: newTitle.trim(),
                 scheduledAt: new Date().toISOString(),
             };
@@ -83,27 +120,23 @@ export default function ActivitiesScreen() {
             }
 
             setNewTitle('');
-            await fetchActivities();
+            await fetchActivities(selectedDestinationId);
         } catch (error) {
             console.error('Error creating activity:', error);
-            setErrorMessage('Could not create activity. Check the browser console for details.');
+            setErrorMessage('Could not create activity. Check the console for details.');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // NEW: Ask the user for confirmation before calling the DELETE route
     const confirmDeleteActivity = (activity: Activity) => {
         const message = `Are you sure you want to delete "${activity.title}"?`;
 
         if (Platform.OS === 'web') {
-            // Browser confirmation popup
-            const confirmed = window.confirm(message);
-            if (confirmed) {
+            if (window.confirm(message)) {
                 handleDeleteActivity(activity.id);
             }
         } else {
-            // Native iOS / Android confirmation popup
             Alert.alert('Delete Activity', message, [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -115,7 +148,6 @@ export default function ActivitiesScreen() {
         }
     };
 
-    // DELETE route: Remove an activity by its ID
     const handleDeleteActivity = async (id: string) => {
         try {
             setDeletingId(id);
@@ -129,13 +161,12 @@ export default function ActivitiesScreen() {
                 throw new Error(`DELETE failed with status: ${response.status}`);
             }
 
-            // Immediately remove the deleted activity from our local list
             setActivities((prevActivities) =>
                 prevActivities.filter((activity) => activity.id !== id)
             );
         } catch (error) {
             console.error('Error deleting activity:', error);
-            setErrorMessage('Could not delete activity. Check the browser console for details.');
+            setErrorMessage('Could not delete activity. Check the console for details.');
         } finally {
             setDeletingId(null);
         }
@@ -144,6 +175,30 @@ export default function ActivitiesScreen() {
     return (
         <View style={styles.container}>
             <Text style={styles.header}>Trip Activities</Text>
+
+            {/* Destination Picker */}
+            <Text style={styles.label}>Select Destination:</Text>
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.pickerContainer}
+                contentContainerStyle={styles.pickerContent}
+            >
+                {destinations.map((dest) => {
+                    const isSelected = dest.id === selectedDestinationId;
+                    return (
+                        <TouchableOpacity
+                            key={dest.id}
+                            style={[styles.chip, isSelected && styles.chipSelected]}
+                            onPress={() => setSelectedDestinationId(dest.id)}
+                        >
+                            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                                {dest.name}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
+            </ScrollView>
 
             {/* Form to test the POST route */}
             <View style={styles.form}>
@@ -154,9 +209,12 @@ export default function ActivitiesScreen() {
                     onChangeText={setNewTitle}
                 />
                 <TouchableOpacity
-                    style={[styles.button, submitting && styles.buttonDisabled]}
+                    style={[
+                        styles.button,
+                        (submitting || !selectedDestinationId) && styles.buttonDisabled,
+                    ]}
                     onPress={handleAddActivity}
-                    disabled={submitting}
+                    disabled={submitting || !selectedDestinationId}
                 >
                     <Text style={styles.buttonText}>
                         {submitting ? 'Adding...' : 'Add'}
@@ -164,10 +222,8 @@ export default function ActivitiesScreen() {
                 </TouchableOpacity>
             </View>
 
-            {/* Show an error banner if something goes wrong */}
             {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
 
-            {/* List to show activities from the GET route */}
             {loading ? (
                 <View style={styles.centered}>
                     <ActivityIndicator size="large" color="#208AEF" />
@@ -178,7 +234,6 @@ export default function ActivitiesScreen() {
                     keyExtractor={(item) => item.id}
                     renderItem={({ item }) => (
                         <View style={styles.card}>
-                            {/* Left side: Activity title and scheduled date */}
                             <View style={styles.cardContent}>
                                 <Text style={styles.title}>{item.title}</Text>
                                 <Text style={styles.date}>
@@ -186,7 +241,6 @@ export default function ActivitiesScreen() {
                                 </Text>
                             </View>
 
-                            {/* Right side: Delete button now triggers the confirmation popup */}
                             <TouchableOpacity
                                 style={[
                                     styles.deleteButton,
@@ -202,7 +256,9 @@ export default function ActivitiesScreen() {
                         </View>
                     )}
                     ListEmptyComponent={
-                        <Text style={styles.empty}>No activities yet. Add one above!</Text>
+                        <Text style={styles.empty}>
+                            No activities for this destination yet. Add one above!
+                        </Text>
                     }
                 />
             )}
@@ -227,9 +283,44 @@ const styles = StyleSheet.create({
     header: {
         fontSize: 28,
         fontWeight: 'bold',
-        marginBottom: 16,
+        marginBottom: 12,
         marginTop: 20,
         color: '#222',
+    },
+    label: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#555',
+        marginBottom: 8,
+    },
+    pickerContainer: {
+        flexGrow: 0,
+        marginBottom: 16,
+    },
+    pickerContent: {
+        gap: 8,
+        paddingRight: 8,
+    },
+    chip: {
+        backgroundColor: '#fff',
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: '#ddd',
+    },
+    chipSelected: {
+        backgroundColor: '#208AEF',
+        borderColor: '#208AEF',
+    },
+    chipText: {
+        color: '#333',
+        fontWeight: '500',
+        fontSize: 14,
+    },
+    chipTextSelected: {
+        color: '#fff',
+        fontWeight: '700',
     },
     form: {
         flexDirection: 'row',
