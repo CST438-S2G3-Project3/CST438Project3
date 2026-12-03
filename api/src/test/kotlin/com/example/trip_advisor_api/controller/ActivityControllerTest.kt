@@ -2,6 +2,7 @@ package com.example.trip_advisor_api.controller
 
 import com.example.trip_advisor_api.model.Activity
 import com.example.trip_advisor_api.repository.ActivityRepository
+import com.example.trip_advisor_api.repository.DestinationRepository
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.verify
@@ -24,6 +25,9 @@ class ActivityControllerTest {
 
     @MockitoBean
     private lateinit var activityRepository: ActivityRepository
+
+    @MockitoBean
+    private lateinit var destinationRepository: DestinationRepository
 
     @Test
     fun `GET all activities should return 200 OK and a list of activities`() {
