@@ -1,148 +1,120 @@
 import { useState } from 'react';
-import * as Device from 'expo-device';
-import { Button, Platform, StyleSheet } from 'react-native';
+import { ActivityIndicator, Button, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { signInWithGitHub } from '@/lib/githubAuth';
-import { handleGoogleSignIn } from '@/lib/githubAuth';
+import { Spacing } from '@/constants/theme';
+import { signInWithGitHub, handleGoogleSignIn } from '@/lib/githubAuth';
+import { useAuthSession } from '@/hooks/use-auth-session';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+export default function LoginScreen() {
+    const { isSignedIn, isAuthReady } = useAuthSession();
+
+    const [loading, setLoading] = useState(false);
+    const [message, setMessage] = useState('');
+
+    async function signIn(
+    signInFunction: () => Promise<unknown>,
+    provider: string
+) {
+    setLoading(true);
+    setMessage('');
+
+    try {
+        const session = await signInFunction();
+
+        if (session) {
+            router.replace('/home');
+        }
+    } catch (error) {
+        setMessage(
+            error instanceof Error
+                ? error.message
+                : `${provider} sign-in failed.`
+        );
+    } finally {
+        setLoading(false);
+    }
 }
 
-export default function HomeScreen() {
-  const [loading, setLoading] = useState(false);
-  const [authMessage, setAuthMessage] = useState('');
-
-  const handleGitHubSignIn = async () => {
-    setLoading(true);
-    setAuthMessage('');
-
-    try {
-      const session = await signInWithGitHub();
-
-      setAuthMessage(session ? `Signed in as ${session.user.email ?? 'GitHub user'}` : 'Sign-in was cancelled.');
-    } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : 'Github sign-in failed.',);
-    } finally {
-      setLoading(false);
+    if (!isAuthReady) {
+        return (
+            <ThemedView style={styles.centered}>
+                <ActivityIndicator />
+                <ThemedText>Checking authentication...</ThemedText>
+            </ThemedView>
+        );
     }
-  };
 
-  const onGoogleSignIn = async () => {
-    setLoading(true);
-    setAuthMessage('');
+    return (
+        <ThemedView style={styles.container}>
+            <SafeAreaView style={styles.content}>
+                <ThemedText type="title">Welcome</ThemedText>
 
-    try {
-      const session = await handleGoogleSignIn();
+                <ThemedText>
+                    Sign in to start planning your trips.
+                </ThemedText>
 
-      if (session) {
-        setAuthMessage(`Signed in as ${session.user.email ?? session.user.id}`);
-      }
-    } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : 'Google sign-in failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+                <ThemedView type="backgroundElement" style={styles.card}>
+                    <Button
+                        title={
+                            loading
+                                ? 'Signing in...'
+                                : 'Continue with GitHub'
+                        }
+                        disabled={loading}
+                        onPress={() =>
+                            signIn(signInWithGitHub, 'GitHub')
+                        }
+                    />
 
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
+                    <Button
+                        title={
+                            loading
+                                ? 'Signing in...'
+                                : 'Continue with Google'
+                        }
+                        disabled={loading}
+                        onPress={() =>
+                            signIn(handleGoogleSignIn, 'Google')
+                        }
+                    />
+
+                    {message ? (
+                        <ThemedText accessibilityLiveRegion="polite">
+                            {message}
+                        </ThemedText>
+                    ) : null}
+                </ThemedView>
+            </SafeAreaView>
         </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-          <Button
-            title={loading ? 'Signing in...' : 'Continue with GitHub'}
-            disabled={loading}
-            onPress={handleGitHubSignIn}
-          />
-          {authMessage ? <ThemedText>{authMessage}</ThemedText> : null}
-          <Button
-            title={loading ? 'Signing in...' : 'Continue with Google'}
-            disabled={loading}
-            onPress={handleGoogleSignIn}
-          />
-          {authMessage ? <ThemedText>{authMessage}</ThemedText> : null}
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
+    );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+    container: {
+        flex: 1,
+    },
+    content: {
+        flex: 1,
+        width: '100%',
+        maxWidth: 600,
+        alignSelf: 'center',
+        justifyContent: 'center',
+        padding: Spacing.four,
+        gap: Spacing.three,
+    },
+    card: {
+        padding: Spacing.four,
+        borderRadius: Spacing.three,
+        gap: Spacing.three,
+    },
+    centered: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: Spacing.three,
+    },
 });

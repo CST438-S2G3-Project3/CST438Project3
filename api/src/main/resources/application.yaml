@@ -4,7 +4,7 @@ spring:
 
   datasource:
     url: jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
-    username: postgres.alegkaqqgkpnajcrprvl
+    username: ${SUPABASE_DB_USER}
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
@@ -13,12 +13,6 @@ spring:
       ddl-auto: none
     show-sql: true
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health
-  endpoint:
-    health:
-      show-details: never
-      show-components: never
+supabase:
+  url: ${SUPABASE_URL}
+  service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}

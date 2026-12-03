@@ -6,15 +6,38 @@ export function useAuthSession() {
     const [isAuthReady, setIsAuthReady] = useState(false);
 
     useEffect(() => {
+        let mounted = true;
+
+        async function loadSession() {
+            const {
+                data: { session },
+            } = await supabase.auth.getSession();
+
+            if (mounted) {
+                setIsSignedIn(Boolean(session));
+                setIsAuthReady(true);
+            }
+        }
+
+        void loadSession();
+
         const {
             data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
-            setIsSignedIn(Boolean(session));
-            setIsAuthReady(true);
+            if (mounted) {
+                setIsSignedIn(Boolean(session));
+                setIsAuthReady(true);
+            }
         });
 
-        return () => subscription.unsubscribe();
+        return () => {
+            mounted = false;
+            subscription.unsubscribe();
+        };
     }, []);
 
-    return { isSignedIn, isAuthReady };
+    return {
+        isSignedIn,
+        isAuthReady,
+    };
 }
