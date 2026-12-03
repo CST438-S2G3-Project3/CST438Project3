@@ -15,7 +15,16 @@ export default function RootLayout() {
         <Stack.Screen
           name="index"
           options={{
+            title: "Login",
+            headerShown: false,
+          }}
+        />
+
+        <Stack.Screen
+          name="home"
+          options={{
             title: "Home",
+            headerShown: false,
           }}
         />
 
@@ -30,6 +39,13 @@ export default function RootLayout() {
           name="explore"
           options={{
             title: "Explore",
+          }}
+        />
+
+        <Stack.Screen
+          name="account"
+          options={{
+            title:"Account",
           }}
         />
       </Stack>
