@@ -8,9 +8,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 class WebConfig : WebMvcConfigurer {
 
     override fun addCorsMappings(registry: CorsRegistry) {
-        registry.addMapping("/api/**")
-            .allowedOrigins("http://localhost:8081")
-            .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-            .allowedHeaders("*")
+        val frontendOrigin = System.getenv("FRONTEND_ORIGIN") ?: "http://localhost:8081"
+
+        registry,addMapping("/api/**").allowedOrigins("http://localhost:8081", frontendOrigin).allowedMethods(
+            "GET",
+            "POST",
+            "PUT",
+            "DELETE",
+            "OPTIONS"
+        ).allowedHeaders("*")
     }
 }
