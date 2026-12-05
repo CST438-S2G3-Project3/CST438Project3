@@ -11,6 +11,7 @@ import {
   Alert,
   Platform,
 } from "react-native";
+import { authenticatedFetch } from "@/lib/api";
 
 interface Activity {
   id: string;
@@ -26,8 +27,6 @@ interface Destination {
   name: string;
   location?: string | null;
 }
-
-const API_URL = "http://localhost:8080/api/v1/activities";
 
 export default function ActivitiesScreen() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -56,7 +55,7 @@ export default function ActivitiesScreen() {
   const fetchDestinations = async () => {
     try {
       setErrorMessage(null);
-      const response = await fetch(`${API_URL}/destinations`);
+      const response = await authenticatedFetch("/api/v1/activities/destinations");
       if (!response.ok) {
         throw new Error(
           `GET destinations failed with status: ${response.status}`,
@@ -82,7 +81,9 @@ export default function ActivitiesScreen() {
     try {
       setLoading(true);
       setErrorMessage(null);
-      const response = await fetch(`${API_URL}?destinationId=${destinationId}`);
+      const response = await authenticatedFetch(
+        `/api/v1/activities?destinationId=${destinationId}`,
+      );
 
       if (!response.ok) {
         throw new Error(`GET failed with status: ${response.status}`);
@@ -111,11 +112,8 @@ export default function ActivitiesScreen() {
         scheduledAt: new Date().toISOString(),
       };
 
-      const response = await fetch(API_URL, {
+      const response = await authenticatedFetch("/api/v1/activities", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify(payload),
       });
 
@@ -159,7 +157,7 @@ export default function ActivitiesScreen() {
       setDeletingId(id);
       setErrorMessage(null);
 
-      const response = await fetch(`${API_URL}/${id}`, {
+      const response = await authenticatedFetch(`/api/v1/activities/${id}`, {
         method: "DELETE",
       });
 
