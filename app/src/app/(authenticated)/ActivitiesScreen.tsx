@@ -38,6 +38,13 @@ export default function ActivitiesScreen() {
   const [newTitle, setNewTitle] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingActivityId, setEditingActivityId] = useState<string | null>(
+    null,
+  );
+  const [editingTitle, setEditingTitle] = useState("");
+  const [updatingActivityId, setUpdatingActivityId] = useState<string | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // 1. Load destinations once on mount
@@ -152,6 +159,41 @@ export default function ActivitiesScreen() {
     }
   };
 
+  const handleUpdateActivity = async (id: string) => {
+    const title = editingTitle.trim();
+    if (!title) return;
+
+    try {
+      setUpdatingActivityId(id);
+      setErrorMessage(null);
+
+      const response = await authenticatedFetch(`/api/v1/activities/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ title }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`PUT failed with status: ${response.status}`);
+      }
+
+      const updatedActivity: Activity = await response.json();
+      setActivities((previousActivities) =>
+        previousActivities.map((activity) =>
+          activity.id === id ? updatedActivity : activity,
+        ),
+      );
+      setEditingActivityId(null);
+      setEditingTitle("");
+    } catch (error) {
+      console.error("Error updating activity:", error);
+      setErrorMessage(
+        "Could not update activity. Check the console for details.",
+      );
+    } finally {
+      setUpdatingActivityId(null);
+    }
+  };
+
   const handleDeleteActivity = async (id: string) => {
     try {
       setDeletingId(id);
@@ -243,24 +285,76 @@ export default function ActivitiesScreen() {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.cardContent}>
-                <Text style={styles.title}>{item.title}</Text>
+                {editingActivityId === item.id ? (
+                  <TextInput
+                    style={styles.editInput}
+                    value={editingTitle}
+                    onChangeText={setEditingTitle}
+                    placeholder="Activity title"
+                    autoFocus
+                  />
+                ) : (
+                  <Text style={styles.title}>{item.title}</Text>
+                )}
                 <Text style={styles.date}>
                   Scheduled: {new Date(item.scheduledAt).toLocaleString()}
                 </Text>
               </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.deleteButton,
-                  deletingId === item.id && styles.buttonDisabled,
-                ]}
-                onPress={() => confirmDeleteActivity(item)}
-                disabled={deletingId === item.id}
-              >
-                <Text style={styles.deleteButtonText}>
-                  {deletingId === item.id ? "..." : "Delete"}
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.cardActions}>
+                {editingActivityId === item.id ? (
+                  <>
+                    <TouchableOpacity
+                      style={[
+                        styles.editButton,
+                        (updatingActivityId === item.id ||
+                          !editingTitle.trim()) &&
+                          styles.buttonDisabled,
+                      ]}
+                      onPress={() => handleUpdateActivity(item.id)}
+                      disabled={
+                        updatingActivityId === item.id || !editingTitle.trim()
+                      }
+                    >
+                      <Text style={styles.buttonText}>
+                        {updatingActivityId === item.id ? "Saving..." : "Save"}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.cancelButton}
+                      onPress={() => {
+                        setEditingActivityId(null);
+                        setEditingTitle("");
+                      }}
+                      disabled={updatingActivityId === item.id}
+                    >
+                      <Text style={styles.cancelButtonText}>Cancel</Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.editButton}
+                    onPress={() => {
+                      setEditingActivityId(item.id);
+                      setEditingTitle(item.title);
+                    }}
+                  >
+                    <Text style={styles.buttonText}>Edit</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={[
+                    styles.deleteButton,
+                    deletingId === item.id && styles.buttonDisabled,
+                  ]}
+                  onPress={() => confirmDeleteActivity(item)}
+                  disabled={deletingId === item.id}
+                >
+                  <Text style={styles.deleteButtonText}>
+                    {deletingId === item.id ? "..." : "Delete"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
           ListEmptyComponent={
@@ -379,6 +473,20 @@ const styles = StyleSheet.create({
   cardContent: {
     flex: 1,
   },
+  cardActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  editInput: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#208AEF",
+    fontSize: 16,
+  },
   title: {
     fontSize: 18,
     fontWeight: "600",
@@ -394,6 +502,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 6,
+  },
+  editButton: {
+    backgroundColor: "#208AEF",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  cancelButton: {
+    backgroundColor: "#e5e5e5",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  cancelButtonText: {
+    color: "#333",
+    fontWeight: "bold",
   },
   deleteButtonText: {
     color: "#fff",

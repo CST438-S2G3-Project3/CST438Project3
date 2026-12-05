@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.server.ResponseStatusException
@@ -76,6 +77,46 @@ class ActivityControllerTest {
     }
 
     @Test
+    fun `PUT activity should update its title and return the updated activity`() {
+        val activityId = UUID.randomUUID()
+        val activity = Activity(
+            id = activityId,
+            destinationId = UUID.randomUUID(),
+            title = "Old title",
+            scheduledAt = OffsetDateTime.now()
+        )
+        val updatedActivity = activity.copy(title = "Updated title")
+        `when`(activityRepository.findById(activityId)).thenReturn(java.util.Optional.of(activity))
+        `when`(activityRepository.save(updatedActivity)).thenReturn(updatedActivity)
+
+        mockMvc.perform(
+            put("/api/v1/activities/$activityId")
+                .header("Authorization", "Bearer valid-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Updated title"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.id").value(activityId.toString()))
+            .andExpect(jsonPath("$.title").value("Updated title"))
+
+        verify(activityRepository).save(updatedActivity)
+    }
+
+    @Test
+    fun `PUT activity should return 404 when activity does not exist`() {
+        val activityId = UUID.randomUUID()
+        `when`(activityRepository.findById(activityId)).thenReturn(java.util.Optional.empty())
+
+        mockMvc.perform(
+            put("/api/v1/activities/$activityId")
+                .header("Authorization", "Bearer valid-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Updated title"}""")
+        )
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
     fun `all activity routes reject requests without authentication`() {
         val activityId = UUID.randomUUID()
         val requests = listOf(
@@ -85,6 +126,9 @@ class ActivityControllerTest {
             post("/api/v1/activities")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"destinationId":"${UUID.randomUUID()}","title":"Test"}"""),
+            put("/api/v1/activities/$activityId")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Updated title"}"""),
             delete("/api/v1/activities/$activityId")
         )
 

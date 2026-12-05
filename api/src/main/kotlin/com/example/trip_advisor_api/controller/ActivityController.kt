@@ -1,6 +1,7 @@
 package com.example.trip_advisor_api.controller
 
 import com.example.trip_advisor_api.dto.CreateActivityRequest
+import com.example.trip_advisor_api.dto.UpdateActivityRequest
 import com.example.trip_advisor_api.model.Activity
 import com.example.trip_advisor_api.model.Destination
 import com.example.trip_advisor_api.repository.ActivityRepository
@@ -72,6 +73,22 @@ class ActivityController(
 
         val savedActivity = activityRepository.save(newActivity)
         return ResponseEntity.status(HttpStatus.CREATED).body(savedActivity)
+    }
+
+    @PutMapping("/{id}")
+    fun updateActivity(
+        @PathVariable id: UUID,
+        @RequestBody request: UpdateActivityRequest,
+        @RequestHeader(value = "Authorization", required = false) authorizationHeader: String?
+    ): ResponseEntity<Activity> {
+        authenticate(authorizationHeader)
+        val existingActivity = activityRepository.findById(id)
+        if (existingActivity.isEmpty) {
+            return ResponseEntity.notFound().build()
+        }
+
+        val updatedActivity = existingActivity.get().copy(title = request.title)
+        return ResponseEntity.ok(activityRepository.save(updatedActivity))
     }
 
     @DeleteMapping("/{id}")
