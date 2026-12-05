@@ -2,6 +2,9 @@
 FROM gradle:8-jdk17 AS build
 WORKDIR /app
 COPY . .
+
+RUN sed -i 's/\r$//' gradlew
+RUN chmod +x gradlew
 RUN ./gradlew build -x test
 
 # Stage 2: Package and run with a lightweight JRE
