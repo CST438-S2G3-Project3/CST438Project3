@@ -17,8 +17,13 @@ interface Activity {
   id: string;
   destinationId: string;
   title: string;
-  scheduledAt: string;
+  scheduledAt: string | null;
   createdAt: string;
+}
+
+interface ScheduleInputs {
+  date: string;
+  time: string;
 }
 
 interface Destination {
@@ -28,6 +33,41 @@ interface Destination {
   location?: string | null;
 }
 
+const getScheduleInputs = (scheduledAt: string | null): ScheduleInputs => {
+  if (!scheduledAt) return { date: "", time: "" };
+
+  const date = new Date(scheduledAt);
+  if (Number.isNaN(date.getTime())) return { date: "", time: "" };
+
+  const pad = (value: number) => value.toString().padStart(2, "0");
+  return {
+    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  };
+};
+
+const parseScheduleInputs = ({ date, time }: ScheduleInputs): string | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+    return null;
+  }
+
+  const scheduledAt = new Date(`${date}T${time}:00`);
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  if (
+    Number.isNaN(scheduledAt.getTime()) ||
+    scheduledAt.getFullYear() !== year ||
+    scheduledAt.getMonth() !== month - 1 ||
+    scheduledAt.getDate() !== day ||
+    scheduledAt.getHours() !== hour ||
+    scheduledAt.getMinutes() !== minute
+  ) {
+    return null;
+  }
+
+  return scheduledAt.toISOString();
+};
+
 export default function ActivitiesScreen() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [selectedDestinationId, setSelectedDestinationId] = useState<
@@ -36,12 +76,19 @@ export default function ActivitiesScreen() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [newTitle, setNewTitle] = useState("");
+  const [newSchedule, setNewSchedule] = useState<ScheduleInputs>(() =>
+    getScheduleInputs(new Date().toISOString()),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingActivityId, setEditingActivityId] = useState<string | null>(
     null,
   );
   const [editingTitle, setEditingTitle] = useState("");
+  const [editingSchedule, setEditingSchedule] = useState<ScheduleInputs>({
+    date: "",
+    time: "",
+  });
   const [updatingActivityId, setUpdatingActivityId] = useState<string | null>(
     null,
   );
@@ -108,6 +155,11 @@ export default function ActivitiesScreen() {
 
   const handleAddActivity = async () => {
     if (!newTitle.trim() || !selectedDestinationId) return;
+    const scheduledAt = parseScheduleInputs(newSchedule);
+    if (!scheduledAt) {
+      setErrorMessage("Enter a valid date (YYYY-MM-DD) and time (HH:mm).");
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -116,7 +168,7 @@ export default function ActivitiesScreen() {
       const payload = {
         destinationId: selectedDestinationId,
         title: newTitle.trim(),
-        scheduledAt: new Date().toISOString(),
+        scheduledAt,
       };
 
       const response = await authenticatedFetch("/api/v1/activities", {
@@ -162,6 +214,11 @@ export default function ActivitiesScreen() {
   const handleUpdateActivity = async (id: string) => {
     const title = editingTitle.trim();
     if (!title) return;
+    const scheduledAt = parseScheduleInputs(editingSchedule);
+    if (!scheduledAt) {
+      setErrorMessage("Enter a valid date (YYYY-MM-DD) and time (HH:mm).");
+      return;
+    }
 
     try {
       setUpdatingActivityId(id);
@@ -169,7 +226,7 @@ export default function ActivitiesScreen() {
 
       const response = await authenticatedFetch(`/api/v1/activities/${id}`, {
         method: "PUT",
-        body: JSON.stringify({ title }),
+        body: JSON.stringify({ title, scheduledAt }),
       });
 
       if (!response.ok) {
@@ -184,6 +241,7 @@ export default function ActivitiesScreen() {
       );
       setEditingActivityId(null);
       setEditingTitle("");
+      setEditingSchedule({ date: "", time: "" });
     } catch (error) {
       console.error("Error updating activity:", error);
       setErrorMessage(
@@ -258,6 +316,32 @@ export default function ActivitiesScreen() {
           value={newTitle}
           onChangeText={setNewTitle}
         />
+        <View style={styles.scheduleInputRow}>
+          <View style={styles.scheduleField}>
+            <Text style={styles.scheduleLabel}>Date</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="YYYY-MM-DD"
+              value={newSchedule.date}
+              onChangeText={(date) =>
+                setNewSchedule((schedule) => ({ ...schedule, date }))
+              }
+              autoCapitalize="none"
+            />
+          </View>
+          <View style={styles.scheduleField}>
+            <Text style={styles.scheduleLabel}>Time</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="HH:mm"
+              value={newSchedule.time}
+              onChangeText={(time) =>
+                setNewSchedule((schedule) => ({ ...schedule, time }))
+              }
+              autoCapitalize="none"
+            />
+          </View>
+        </View>
         <TouchableOpacity
           style={[
             styles.button,
@@ -283,25 +367,71 @@ export default function ActivitiesScreen() {
           data={activities}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={styles.cardContent}>
+            <View
+              style={[
+                styles.card,
+                editingActivityId === item.id && styles.cardEditing,
+              ]}
+            >
+              <View
+                style={[
+                  styles.cardContent,
+                  editingActivityId === item.id && styles.cardContentEditing,
+                ]}
+              >
                 {editingActivityId === item.id ? (
-                  <TextInput
-                    style={styles.editInput}
-                    value={editingTitle}
-                    onChangeText={setEditingTitle}
-                    placeholder="Activity title"
-                    autoFocus
-                  />
+                  <>
+                    <TextInput
+                      style={styles.editInput}
+                      value={editingTitle}
+                      onChangeText={setEditingTitle}
+                      placeholder="Activity title"
+                      autoFocus
+                    />
+                    <View style={styles.scheduleInputRow}>
+                      <TextInput
+                        style={[styles.editInput, styles.scheduleField]}
+                        placeholder="YYYY-MM-DD"
+                        value={editingSchedule.date}
+                        onChangeText={(date) =>
+                          setEditingSchedule((schedule) => ({
+                            ...schedule,
+                            date,
+                          }))
+                        }
+                        autoCapitalize="none"
+                      />
+                      <TextInput
+                        style={[styles.editInput, styles.scheduleField]}
+                        placeholder="HH:mm"
+                        value={editingSchedule.time}
+                        onChangeText={(time) =>
+                          setEditingSchedule((schedule) => ({
+                            ...schedule,
+                            time,
+                          }))
+                        }
+                        autoCapitalize="none"
+                      />
+                    </View>
+                  </>
                 ) : (
                   <Text style={styles.title}>{item.title}</Text>
                 )}
                 <Text style={styles.date}>
-                  Scheduled: {new Date(item.scheduledAt).toLocaleString()}
+                  Scheduled:{" "}
+                  {item.scheduledAt
+                    ? new Date(item.scheduledAt).toLocaleString()
+                    : "Not scheduled"}
                 </Text>
               </View>
 
-              <View style={styles.cardActions}>
+              <View
+                style={[
+                  styles.cardActions,
+                  editingActivityId === item.id && styles.cardActionsEditing,
+                ]}
+              >
                 {editingActivityId === item.id ? (
                   <>
                     <TouchableOpacity
@@ -325,6 +455,7 @@ export default function ActivitiesScreen() {
                       onPress={() => {
                         setEditingActivityId(null);
                         setEditingTitle("");
+                        setEditingSchedule({ date: "", time: "" });
                       }}
                       disabled={updatingActivityId === item.id}
                     >
@@ -337,6 +468,7 @@ export default function ActivitiesScreen() {
                     onPress={() => {
                       setEditingActivityId(item.id);
                       setEditingTitle(item.title);
+                      setEditingSchedule(getScheduleInputs(item.scheduledAt));
                     }}
                   >
                     <Text style={styles.buttonText}>Edit</Text>
@@ -425,9 +557,21 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   form: {
-    flexDirection: "row",
+    flexDirection: "column",
     marginBottom: 16,
     gap: 8,
+  },
+  scheduleInputRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  scheduleField: {
+    flex: 1,
+  },
+  scheduleLabel: {
+    color: "#555",
+    fontSize: 13,
+    marginBottom: 4,
   },
   input: {
     flex: 1,
@@ -442,6 +586,8 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: "#208AEF",
     paddingHorizontal: 20,
+    minHeight: 40,
+    alignSelf: "flex-start",
     justifyContent: "center",
     borderRadius: 8,
   },
@@ -470,13 +616,23 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
+  cardEditing: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
   cardContent: {
     flex: 1,
+  },
+  cardContentEditing: {
+    flex: 0,
   },
   cardActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  cardActionsEditing: {
+    alignSelf: "flex-end",
   },
   editInput: {
     backgroundColor: "#fff",

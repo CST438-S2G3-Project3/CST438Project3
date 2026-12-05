@@ -83,9 +83,13 @@ class ActivityControllerTest {
             id = activityId,
             destinationId = UUID.randomUUID(),
             title = "Old title",
-            scheduledAt = OffsetDateTime.now()
+            scheduledAt = OffsetDateTime.parse("2026-12-01T10:00:00Z")
         )
-        val updatedActivity = activity.copy(title = "Updated title")
+        val newScheduledAt = OffsetDateTime.parse("2026-12-02T14:30:00Z")
+        val updatedActivity = activity.copy(
+            title = "Updated title",
+            scheduledAt = newScheduledAt
+        )
         `when`(activityRepository.findById(activityId)).thenReturn(java.util.Optional.of(activity))
         `when`(activityRepository.save(updatedActivity)).thenReturn(updatedActivity)
 
@@ -93,11 +97,12 @@ class ActivityControllerTest {
             put("/api/v1/activities/$activityId")
                 .header("Authorization", "Bearer valid-token")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"title":"Updated title"}""")
+                .content("""{"title":"Updated title","scheduledAt":"2026-12-02T14:30:00Z"}""")
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(activityId.toString()))
             .andExpect(jsonPath("$.title").value("Updated title"))
+            .andExpect(jsonPath("$.scheduledAt").value("2026-12-02T14:30:00Z"))
 
         verify(activityRepository).save(updatedActivity)
     }

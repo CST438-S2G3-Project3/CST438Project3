@@ -87,7 +87,11 @@ class ActivityController(
             return ResponseEntity.notFound().build()
         }
 
-        val updatedActivity = existingActivity.get().copy(title = request.title)
+        val activity = existingActivity.get()
+        val updatedActivity = activity.copy(
+            title = request.title,
+            scheduledAt = request.scheduledAt ?: activity.scheduledAt
+        )
         return ResponseEntity.ok(activityRepository.save(updatedActivity))
     }
 
