@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -396,6 +397,17 @@ function TripCard({ trip }: { trip: Trip }) {
       <View style={styles.tripCardHeader}>
         <ThemedText type="subtitle">{trip.name}</ThemedText>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        style={[styles.refreshButton, { alignSelf: "flex-start", marginBottom: 16 }]}
+        onPress={() => router.push({
+          pathname: "/destinations",
+          params: { tripId: trip.id },
+        })}
+      >
+        <ThemedText style={styles.buttonText}>Destinations</ThemedText>
+      </Pressable>
 
       <View style={styles.tripDetails}>
         <View style={styles.detailRow}>

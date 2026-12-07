@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -69,6 +70,15 @@ const parseScheduleInputs = ({ date, time }: ScheduleInputs): string | null => {
 };
 
 export default function ActivitiesScreen() {
+  const params = useLocalSearchParams<{ destinationId?: string | string[] }>();
+  const destinationId = Array.isArray(params.destinationId)
+    ? params.destinationId[0]
+    : params.destinationId;
+
+  return <ActivitiesContent key={destinationId ?? "all"} requestedDestinationId={destinationId} />;
+}
+
+function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?: string }) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [selectedDestinationId, setSelectedDestinationId] = useState<
     string | null
@@ -94,43 +104,46 @@ export default function ActivitiesScreen() {
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // 1. Load destinations once on mount
+  // Load available destinations and honor a destination selected on the previous page.
   useEffect(() => {
-    fetchDestinations();
-  }, []);
+    let active = true;
+    async function loadDestinations() {
+      try {
+        setErrorMessage(null);
+        const response = await authenticatedFetch("/api/v1/activities/destinations");
+        if (!response.ok) {
+          throw new Error(`GET destinations failed with status: ${response.status}`);
+        }
+        const data: Destination[] = await response.json();
+        if (!active) return;
+        setDestinations(data);
+        const selected = requestedDestinationId
+          ? data.find((destination) => destination.id === requestedDestinationId)
+          : data[0];
+        if (requestedDestinationId && !selected) {
+          setErrorMessage("This destination is no longer available. Choose another destination.");
+          setLoading(false);
+          return;
+        }
+        setSelectedDestinationId(selected?.id ?? null);
+        if (!selected) setLoading(false);
+      } catch (error) {
+        if (!active) return;
+        console.error("Error fetching destinations:", error);
+        setErrorMessage("Could not load destinations. Is the API running?");
+        setLoading(false);
+      }
+    }
+    void loadDestinations();
+    return () => { active = false; };
+  }, [requestedDestinationId]);
 
-  // 2. Re-fetch activities whenever the selected destination changes
+  // Re-fetch activities whenever the selected destination changes.
   useEffect(() => {
     if (selectedDestinationId) {
       fetchActivities(selectedDestinationId);
     }
   }, [selectedDestinationId]);
-
-  const fetchDestinations = async () => {
-    try {
-      setErrorMessage(null);
-      const response = await authenticatedFetch("/api/v1/activities/destinations");
-      if (!response.ok) {
-        throw new Error(
-          `GET destinations failed with status: ${response.status}`,
-        );
-      }
-
-      const data: Destination[] = await response.json();
-      setDestinations(data);
-
-      if (data.length > 0) {
-        setSelectedDestinationId(data[0].id);
-      } else {
-        setLoading(false);
-      }
-    } catch (error) {
-      console.error("Error fetching destinations:", error);
-      setErrorMessage("Could not load destinations. Is the API running?");
-      setLoading(false);
-    }
-  };
-
   const fetchActivities = async (destinationId: string) => {
     try {
       setLoading(true);

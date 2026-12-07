@@ -41,11 +41,11 @@ export function Navbar() {
           </Pressable>
         </Link>
 
-        {/* <Link href="/destinations" asChild>
+        <Link href="/destinations" asChild>
           <Pressable style={styles.link}>
             <ThemedText>Destinations</ThemedText>
           </Pressable>
-        </Link> */}
+        </Link>
 
         <Link href="/account" asChild>
           <Pressable style={styles.link}>
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
 
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
 
@@ -83,6 +84,7 @@ const styles = StyleSheet.create({
 
   links: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: Spacing.three,
   },
