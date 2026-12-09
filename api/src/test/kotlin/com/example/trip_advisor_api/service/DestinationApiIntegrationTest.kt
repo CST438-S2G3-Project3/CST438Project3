@@ -23,6 +23,7 @@ import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import java.util.UUID
+import org.springframework.jdbc.core.JdbcTemplate
 
 @Testcontainers
 @SpringBootTest(
@@ -88,6 +89,9 @@ class DestinationApiIntegrationTest {
     @Autowired
     private lateinit var activityRepository: ActivityRepository
 
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
     @MockitoBean
     private lateinit var accountService: AccountService
 
@@ -130,18 +134,20 @@ class DestinationApiIntegrationTest {
     }
 
     private fun createTripFor(userId: UUID): UUID {
-        val tripId = UUID.randomUUID()
+    val tripId = UUID.randomUUID()
 
-        tripRepository.save(
-            Trip(
-                id = tripId,
-                userId = userId,
-                name = "Owner's trip"
-            )
-        )
+    jdbcTemplate.update(
+        """
+        INSERT INTO trips (id, user_id, name)
+        VALUES (?, ?, ?)
+        """.trimIndent(),
+        tripId,
+        userId,
+        "Owner's trip"
+    )
 
-        return tripId
-    }
+    return tripId
+}
 
     @Test
     fun `user cannot access another user's destinations`() {
