@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Button, StyleSheet } from 'react-native';
+import { ActivityIndicator, Button, Pressable, Text, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -58,29 +58,35 @@ export default function LoginScreen() {
                 </ThemedText>
 
                 <ThemedView type="backgroundElement" style={styles.card}>
-                    <Button
-                        title={
-                            loading
+                    <Pressable 
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: loading }}
+                    disabled={loading}
+                    style={styles.authButton}
+                    onPress={() =>
+                        signIn(signInWithGitHub, 'GitHub')
+                    }>
+                        <Text style={styles.authButtonText}>
+                            {loading
                                 ? 'Signing in...'
-                                : 'Continue with GitHub'
-                        }
-                        disabled={loading}
-                        onPress={() =>
-                            signIn(signInWithGitHub, 'GitHub')
-                        }
-                    />
+                                : 'Continue with GitHub'}
+                        </Text>
+                    </Pressable>
 
-                    <Button
-                        title={
-                            loading
+                    <Pressable 
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: loading }}
+                    disabled={loading}
+                    style={styles.authButton}
+                    onPress={() =>
+                        signIn(signInWithGitHub, 'Google')
+                    }>
+                        <Text style={styles.authButtonText}>
+                            {loading
                                 ? 'Signing in...'
-                                : 'Continue with Google'
-                        }
-                        disabled={loading}
-                        onPress={() =>
-                            signIn(handleGoogleSignIn, 'Google')
-                        }
-                    />
+                                : 'Continue with Google'}
+                        </Text>
+                    </Pressable>
 
                     {message ? (
                         <ThemedText accessibilityLiveRegion="polite">
@@ -116,5 +122,17 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: Spacing.three,
+    },
+    authButton: {
+        backgroundColor: '#005A9C',
+        borderRadius: 6,
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        alignItems: 'center',
+    },
+    authButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '600',
     },
 });
