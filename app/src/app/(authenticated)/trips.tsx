@@ -1,14 +1,14 @@
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
-  View,
-} from "react-native";
+  View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -505,23 +505,20 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 24,
     gap: 16,
+    flexWrap: "wrap",
   },
 
   subtitle: {
     marginTop: 6,
-    opacity: 0.65,
+    opacity: 1, color: Sunset.muted,
   },
 
   refreshButton: {
-    backgroundColor: "#2196F3",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 8,
+    ...SunsetStyles.button,
   },
 
   buttonText: {
-    color: "#ffffff",
-    fontWeight: "600",
+    ...SunsetStyles.buttonText,
   },
 
   // -------------------------------------------------------
@@ -543,12 +540,12 @@ const styles = StyleSheet.create({
 
   createContainer: {
     padding: 20,
-    borderRadius: 14,
     gap: 16,
+    ...SunsetStyles.panel,
   },
 
   formDescription: {
-    opacity: 0.65,
+    opacity: 1, color: Sunset.muted,
   },
 
   formGroup: {
@@ -557,17 +554,11 @@ const styles = StyleSheet.create({
 
   formLabel: {
     fontWeight: "600",
-    opacity: 0.75,
+    opacity: 1, color: Sunset.muted,
   },
 
   input: {
-    borderWidth: 1,
-    borderColor: "#555",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    color: "#ffffff",
-    backgroundColor: "#181818",
+    ...SunsetStyles.input,
   },
 
   dateRow: {
@@ -581,12 +572,7 @@ const styles = StyleSheet.create({
   },
 
   createButton: {
-    backgroundColor: "#2196F3",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 8,
+    ...SunsetStyles.button,
   },
 
   disabledButton: {
@@ -613,7 +599,7 @@ const styles = StyleSheet.create({
 
   tripCard: {
     padding: 20,
-    borderRadius: 14,
+    ...SunsetStyles.panel,
   },
 
   tripCardHeader: {
@@ -631,8 +617,8 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    opacity: 0.6,
     fontWeight: "600",
+    opacity: 1, color: Sunset.muted,
   },
 
   // -------------------------------------------------------
@@ -646,13 +632,13 @@ const styles = StyleSheet.create({
 
   emptyText: {
     marginTop: 8,
-    opacity: 0.6,
+    opacity: 1, color: Sunset.muted,
   },
 
   errorContainer: {
     padding: 24,
-    borderRadius: 14,
     gap: 12,
+    ...SunsetStyles.panel,
   },
 
   errorTitle: {
@@ -660,11 +646,8 @@ const styles = StyleSheet.create({
   },
 
   retryButton: {
-    backgroundColor: "#2196F3",
     alignSelf: "flex-start",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 8,
     marginTop: 8,
+    ...SunsetStyles.button,
   },
 });

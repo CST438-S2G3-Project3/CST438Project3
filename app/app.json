@@ -6,10 +6,9 @@
     "android": {
       "package": "com.cst438project3.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/palm-foreground.png",
+        "backgroundColor": "#ffacaa",
+        "monochromeImage": "./assets/images/palm-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -18,15 +17,15 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/palm-icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
+          "backgroundColor": "#21172f",
+          "image": "./assets/images/palm-foreground.png",
           "imageWidth": 76
         }
       ]
@@ -44,6 +43,7 @@
       "eas": {
         "projectId": "25a3f939-501b-464c-9459-8500d630ec13"
       }
-    }
+    },
+    "icon": "./assets/images/palm-icon.png"
   }
 }

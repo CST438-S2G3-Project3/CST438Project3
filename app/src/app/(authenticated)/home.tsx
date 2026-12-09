@@ -1,12 +1,12 @@
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
-  View,
-} from "react-native";
+  View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -275,6 +275,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.three,
     marginBottom: Spacing.two,
+    flexWrap: "wrap",
   },
 
   headerText: {
@@ -283,28 +284,21 @@ const styles = StyleSheet.create({
 
   subtitle: {
     marginTop: Spacing.one,
-    opacity: 0.65,
+    opacity: 1, color: Sunset.muted,
   },
 
   refreshButton: {
-    backgroundColor: "#2563eb",
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.two,
+    ...SunsetStyles.button,
   },
 
   retryButton: {
-    backgroundColor: "#2563eb",
     alignSelf: "flex-start",
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.two,
     marginTop: Spacing.one,
+    ...SunsetStyles.button,
   },
 
   buttonText: {
-    color: "#ffffff",
-    fontWeight: "600",
+    ...SunsetStyles.buttonText,
   },
 
   loadingContainer: {
@@ -316,18 +310,18 @@ const styles = StyleSheet.create({
 
   messageCard: {
     padding: Spacing.four,
-    borderRadius: Spacing.three,
     gap: Spacing.two,
+    ...SunsetStyles.panel,
   },
 
   secondaryText: {
-    opacity: 0.65,
+    opacity: 1, color: Sunset.muted,
   },
 
   tripCard: {
     padding: Spacing.four,
-    borderRadius: Spacing.three,
     gap: Spacing.three,
+    ...SunsetStyles.panel,
   },
 
   tripDetails: {
@@ -341,8 +335,8 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    opacity: 0.6,
     fontWeight: "600",
+    opacity: 1, color: Sunset.muted,
   },
 
   centered: {

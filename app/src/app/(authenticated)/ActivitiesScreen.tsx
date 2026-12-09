@@ -1,3 +1,4 @@
+import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { useLocalSearchParams } from "expo-router";
 import React, { useState, useEffect } from "react";
 import {
@@ -324,6 +325,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
       {/* Form to test the POST route */}
       <View style={styles.form}>
         <TextInput
+          placeholderTextColor={Sunset.muted}
           style={styles.input}
           placeholder="Enter a new activity (e.g., Beach Walk)"
           value={newTitle}
@@ -333,6 +335,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
           <View style={styles.scheduleField}>
             <Text style={styles.scheduleLabel}>Date</Text>
             <TextInput
+          placeholderTextColor={Sunset.muted}
               style={styles.input}
               placeholder="YYYY-MM-DD"
               value={newSchedule.date}
@@ -345,6 +348,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
           <View style={styles.scheduleField}>
             <Text style={styles.scheduleLabel}>Time</Text>
             <TextInput
+          placeholderTextColor={Sunset.muted}
               style={styles.input}
               placeholder="HH:mm"
               value={newSchedule.time}
@@ -373,7 +377,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#208AEF" />
+          <ActivityIndicator size="large" color={Sunset.peach} />
         </View>
       ) : (
         <FlatList
@@ -395,6 +399,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
                 {editingActivityId === item.id ? (
                   <>
                     <TextInput
+          placeholderTextColor={Sunset.muted}
                       style={styles.editInput}
                       value={editingTitle}
                       onChangeText={setEditingTitle}
@@ -403,6 +408,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
                     />
                     <View style={styles.scheduleInputRow}>
                       <TextInput
+          placeholderTextColor={Sunset.muted}
                         style={[styles.editInput, styles.scheduleField]}
                         placeholder="YYYY-MM-DD"
                         value={editingSchedule.date}
@@ -415,6 +421,7 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
                         autoCapitalize="none"
                       />
                       <TextInput
+          placeholderTextColor={Sunset.muted}
                         style={[styles.editInput, styles.scheduleField]}
                         placeholder="HH:mm"
                         value={editingSchedule.time}
@@ -516,11 +523,9 @@ function ActivitiesContent({ requestedDestinationId }: { requestedDestinationId?
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    backgroundColor: "#f5f5f5",
-    maxWidth: 600,
     width: "100%",
     alignSelf: "center",
+    backgroundColor: "transparent", maxWidth: 900, padding: 24,
   },
   centered: {
     flex: 1,
@@ -528,17 +533,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   header: {
-    fontSize: 28,
-    fontWeight: "bold",
     marginBottom: 12,
     marginTop: 20,
-    color: "#222",
+    ...SunsetStyles.heading,
   },
   label: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#555",
     marginBottom: 8,
+    color: Sunset.muted,
   },
   pickerContainer: {
     flexGrow: 0,
@@ -549,30 +552,27 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   chip: {
-    backgroundColor: "#fff",
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#ddd",
+    ...SunsetStyles.panel, borderRadius: 12,
   },
   chipSelected: {
-    backgroundColor: "#208AEF",
-    borderColor: "#208AEF",
+    ...SunsetStyles.selected,
   },
   chipText: {
-    color: "#333",
     fontWeight: "500",
     fontSize: 14,
+    color: Sunset.text,
   },
   chipTextSelected: {
-    color: "#fff",
     fontWeight: "700",
+    color: Sunset.peach,
   },
   form: {
     flexDirection: "column",
     marginBottom: 16,
     gap: 8,
+    ...SunsetStyles.panel, padding: 20,
   },
   scheduleInputRow: {
     flexDirection: "row",
@@ -582,52 +582,38 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scheduleLabel: {
-    color: "#555",
     fontSize: 13,
     marginBottom: 4,
+    color: Sunset.muted,
   },
   input: {
     flex: 1,
-    backgroundColor: "#fff",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#ddd",
     fontSize: 16,
+    ...SunsetStyles.input,
   },
   button: {
-    backgroundColor: "#208AEF",
-    paddingHorizontal: 20,
-    minHeight: 40,
     alignSelf: "flex-start",
-    justifyContent: "center",
-    borderRadius: 8,
+    ...SunsetStyles.button,
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   buttonText: {
-    color: "#fff",
-    fontWeight: "bold",
     fontSize: 16,
+    ...SunsetStyles.buttonText,
   },
   errorText: {
-    color: "#d93025",
     marginBottom: 12,
     fontSize: 14,
+    color: "#ffa9c1",
   },
   card: {
-    backgroundColor: "#fff",
-    padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#eee",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+    ...SunsetStyles.panel, flexWrap: "wrap", padding: 20,
   },
   cardEditing: {
     flexDirection: "column",
@@ -635,6 +621,7 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     flex: 1,
+    minWidth: 180,
   },
   cardContentEditing: {
     flex: 0,
@@ -643,60 +630,47 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flexWrap: "wrap",
   },
   cardActionsEditing: {
     alignSelf: "flex-end",
   },
   editInput: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#208AEF",
     fontSize: 16,
+    ...SunsetStyles.input,
   },
   title: {
     fontSize: 18,
     fontWeight: "600",
-    color: "#111",
+    color: Sunset.text,
   },
   date: {
     fontSize: 14,
-    color: "#666",
     marginTop: 4,
+    color: Sunset.muted,
   },
   deleteButton: {
-    backgroundColor: "#d93025",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 6,
+    ...SunsetStyles.button, ...SunsetStyles.danger,
   },
   editButton: {
-    backgroundColor: "#208AEF",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 6,
+    ...SunsetStyles.button,
   },
   cancelButton: {
-    backgroundColor: "#e5e5e5",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 6,
+    ...SunsetStyles.button, ...SunsetStyles.secondary,
   },
   cancelButtonText: {
-    color: "#333",
     fontWeight: "bold",
+    color: Sunset.text,
   },
   deleteButtonText: {
-    color: "#fff",
     fontWeight: "bold",
     fontSize: 14,
+    color: Sunset.text,
   },
   empty: {
     textAlign: "center",
     marginTop: 30,
-    color: "#666",
     fontSize: 16,
+    color: Sunset.muted,
   },
 });

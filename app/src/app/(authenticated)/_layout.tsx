@@ -1,3 +1,4 @@
+import { SunsetBackground } from "@/components/sunset-art";
 import { Redirect, Slot } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
@@ -24,13 +25,13 @@ export default function AuthenticatedLayout() {
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <SunsetBackground>
       <Navbar />
 
       <View style={styles.content}>
         <Slot />
       </View>
-    </ThemedView>
+    </SunsetBackground>
   );
 }
 
