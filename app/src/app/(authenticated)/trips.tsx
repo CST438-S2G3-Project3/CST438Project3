@@ -1,14 +1,21 @@
 import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
 import { Sunset, SunsetStyles } from "@/constants/sunset";
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { createElement, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
-  View } from "react-native";
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -26,6 +33,25 @@ type Trip = {
   startDate: string | null;
   endDate: string | null;
   createdAt: string | null;
+};
+
+type Destination = {
+  id: string;
+  tripId: string;
+  name: string;
+  location: string | null;
+};
+
+type Activity = {
+  id: string;
+  destinationId: string;
+  title: string;
+  scheduledAt: string | null;
+  createdAt: string;
+};
+
+type ItineraryDestination = Destination & {
+  activities: Activity[];
 };
 
 type CreateTripRequest = {
@@ -54,8 +80,10 @@ export default function TripsScreen() {
   // ---------------------------------------------------------
 
   const [name, setName] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState(() => getTodayDateString());
+  const [endDate, setEndDate] = useState(() => getTodayDateString());
+  const [showStartDatePicker, setShowStartDatePicker] = useState(false);
+  const [showEndDatePicker, setShowEndDatePicker] = useState(false);
 
   // ---------------------------------------------------------
   // GET current user's trips
@@ -143,10 +171,12 @@ export default function TripsScreen() {
       return;
     }
 
+    const today = getTodayDateString();
+
     const request: CreateTripRequest = {
       name: name.trim(),
-      startDate: startDate.trim() || null,
-      endDate: endDate.trim() || null,
+      startDate: startDate.trim() || today,
+      endDate: endDate.trim() || today,
     };
 
     try {
@@ -175,8 +205,9 @@ export default function TripsScreen() {
 
       // Clear the form after a successful POST.
       setName("");
-      setStartDate("");
-      setEndDate("");
+      const today = getTodayDateString();
+      setStartDate(today);
+      setEndDate(today);
 
       // Reload the current user's trips so the newly created
       // trip appears immediately.
@@ -282,31 +313,107 @@ export default function TripsScreen() {
               <View style={styles.dateField}>
                 <ThemedText style={styles.formLabel}>Start Date</ThemedText>
 
-                <TextInput
-                  style={styles.input}
-                  value={startDate}
-                  onChangeText={setStartDate}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor="#888"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!creating}
-                />
+                {Platform.OS === "web" ? (
+                  <WebDateInput
+                    value={startDate}
+                    onChange={setStartDate}
+                    disabled={creating}
+                    ariaLabel="Start date"
+                  />
+                ) : (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose start date"
+                      style={styles.datePickerButton}
+                      disabled={creating}
+                      onPress={() => setShowStartDatePicker(true)}
+                    >
+                      <ThemedText
+                        style={
+                          startDate
+                            ? styles.datePickerText
+                            : styles.datePickerPlaceholder
+                        }
+                      >
+                        {startDate
+                          ? formatDate(startDate)
+                          : "Choose start date"}
+                      </ThemedText>
+                    </Pressable>
+
+                    {showStartDatePicker ? (
+                      <DateTimePicker
+                        value={dateStringToDate(startDate)}
+                        mode="date"
+                        display="default"
+                        onChange={(
+                          event: DateTimePickerEvent,
+                          selectedDate?: Date,
+                        ) => {
+                          setShowStartDatePicker(Platform.OS === "ios");
+                          if (event.type === "set" && selectedDate) {
+                            setStartDate(dateToDateString(selectedDate));
+                          }
+                        }}
+                      />
+                    ) : null}
+                  </>
+                )}
               </View>
 
               <View style={styles.dateField}>
                 <ThemedText style={styles.formLabel}>End Date</ThemedText>
 
-                <TextInput
-                  style={styles.input}
-                  value={endDate}
-                  onChangeText={setEndDate}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor="#888"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!creating}
-                />
+                {Platform.OS === "web" ? (
+                  <WebDateInput
+                    value={endDate}
+                    onChange={setEndDate}
+                    disabled={creating}
+                    min={startDate || undefined}
+                    ariaLabel="End date"
+                  />
+                ) : (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose end date"
+                      style={styles.datePickerButton}
+                      disabled={creating}
+                      onPress={() => setShowEndDatePicker(true)}
+                    >
+                      <ThemedText
+                        style={
+                          endDate
+                            ? styles.datePickerText
+                            : styles.datePickerPlaceholder
+                        }
+                      >
+                        {endDate ? formatDate(endDate) : "Choose end date"}
+                      </ThemedText>
+                    </Pressable>
+
+                    {showEndDatePicker ? (
+                      <DateTimePicker
+                        value={dateStringToDate(endDate || startDate)}
+                        mode="date"
+                        display="default"
+                        minimumDate={
+                          startDate ? dateStringToDate(startDate) : undefined
+                        }
+                        onChange={(
+                          event: DateTimePickerEvent,
+                          selectedDate?: Date,
+                        ) => {
+                          setShowEndDatePicker(Platform.OS === "ios");
+                          if (event.type === "set" && selectedDate) {
+                            setEndDate(dateToDateString(selectedDate));
+                          }
+                        }}
+                      />
+                    ) : null}
+                  </>
+                )}
               </View>
             </View>
 
@@ -380,7 +487,9 @@ export default function TripsScreen() {
           -------------------------------------------------- */}
 
           {!error &&
-            trips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+            trips.map((trip) => (
+              <TripCard key={trip.id} trip={trip} onDeleted={fetchTrips} />
+            ))}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -391,44 +500,389 @@ export default function TripsScreen() {
 // TRIP CARD
 // =========================================================
 
-function TripCard({ trip }: { trip: Trip }) {
+function TripCard({
+  trip,
+  onDeleted,
+}: {
+  trip: Trip;
+  onDeleted: () => Promise<void>;
+}) {
+  const [modalVisible, setModalVisible] = useState(false);
+  const [itinerary, setItinerary] = useState<ItineraryDestination[]>([]);
+  const [itineraryLoading, setItineraryLoading] = useState(false);
+  const [itineraryError, setItineraryError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const deleteTrip = async () => {
+    try {
+      setDeleting(true);
+      setDeleteError(null);
+
+      const response = await authenticatedFetch(
+        `/api/v1/trips/${encodeURIComponent(trip.id)}`,
+        { method: "DELETE" },
+      );
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error(
+            "Your login session has expired. Please sign in again.",
+          );
+        }
+        if (response.status === 403 || response.status === 404) {
+          throw new Error(
+            "This trip is not available to delete from your account.",
+          );
+        }
+        if (response.status === 409) {
+          throw new Error(
+            "This trip cannot be deleted until its destinations or activities are removed.",
+          );
+        }
+        throw new Error(
+          `Failed to delete trip. Server returned ${response.status}.`,
+        );
+      }
+
+      setModalVisible(false);
+      await onDeleted();
+    } catch (err) {
+      console.error("Failed to delete trip:", err);
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while deleting the trip.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmDeleteTrip = () => {
+    const message = `Delete "${trip.name}"? This cannot be undone.`;
+
+    if (Platform.OS === "web") {
+      if (typeof window !== "undefined" && window.confirm(message)) {
+        void deleteTrip();
+      }
+      return;
+    }
+
+    Alert.alert("Delete Trip", message, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          void deleteTrip();
+        },
+      },
+    ]);
+  };
+
+  const openItinerary = async () => {
+    setModalVisible(true);
+    setItineraryLoading(true);
+    setItineraryError(null);
+
+    try {
+      const destinationResponse = await authenticatedFetch(
+        `/api/v1/trips/${encodeURIComponent(trip.id)}/destinations`,
+      );
+
+      if (!destinationResponse.ok) {
+        throw new Error(
+          `Failed to load destinations. Server returned ${destinationResponse.status}.`,
+        );
+      }
+
+      const destinations: Destination[] = await destinationResponse.json();
+      const destinationsWithActivities = await Promise.all(
+        destinations.map(async (destination) => {
+          const activityResponse = await authenticatedFetch(
+            `/api/v1/activities?destinationId=${encodeURIComponent(destination.id)}`,
+          );
+
+          if (!activityResponse.ok) {
+            throw new Error(
+              `Failed to load activities for ${destination.name}. Server returned ${activityResponse.status}.`,
+            );
+          }
+
+          const activities: Activity[] = await activityResponse.json();
+          return {
+            ...destination,
+            activities: [...activities].sort((a, b) => {
+              if (!a.scheduledAt && !b.scheduledAt) return 0;
+              if (!a.scheduledAt) return 1;
+              if (!b.scheduledAt) return -1;
+              return a.scheduledAt.localeCompare(b.scheduledAt);
+            }),
+          };
+        }),
+      );
+
+      setItinerary(destinationsWithActivities);
+    } catch (err) {
+      console.error("Failed to load itinerary:", err);
+      setItineraryError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while loading the itinerary.",
+      );
+    } finally {
+      setItineraryLoading(false);
+    }
+  };
+
   return (
-    <ThemedView type="backgroundElement" style={styles.tripCard}>
-      <View style={styles.tripCardHeader}>
-        <ThemedText type="subtitle">{trip.name}</ThemedText>
-      </View>
+    <>
+      <ThemedView type="backgroundElement" style={styles.tripCard}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View itinerary for ${trip.name}`}
+          onPress={() => {
+            void openItinerary();
+          }}
+          style={styles.tripCardMain}
+        >
+          <View style={styles.tripCardHeader}>
+            <ThemedText type="subtitle">{trip.name}</ThemedText>
+          </View>
 
-      <Pressable
-        accessibilityRole="button"
-        style={[styles.refreshButton, { alignSelf: "flex-start", marginBottom: 16 }]}
-        onPress={() => router.push({
-          pathname: "/destinations",
-          params: { tripId: trip.id },
-        })}
-      >
-        <ThemedText style={styles.buttonText}>Destinations</ThemedText>
-      </Pressable>
+          <View style={styles.tripDetails}>
+            <View style={styles.detailRow}>
+              <ThemedText style={styles.label}>Start</ThemedText>
+              <ThemedText>{formatDate(trip.startDate)}</ThemedText>
+            </View>
+            <View style={styles.detailRow}>
+              <ThemedText style={styles.label}>End</ThemedText>
+              <ThemedText>{formatDate(trip.endDate)}</ThemedText>
+            </View>
+          </View>
+        </Pressable>
 
-      <View style={styles.tripDetails}>
-        <View style={styles.detailRow}>
-          <ThemedText style={styles.label}>Start</ThemedText>
+        <View style={styles.tripActions}>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.refreshButton}
+            disabled={deleting}
+            onPress={() =>
+              router.push({
+                pathname: "/destinations",
+                params: { tripId: trip.id },
+              })
+            }
+          >
+            <ThemedText style={styles.buttonText}>Destinations</ThemedText>
+          </Pressable>
 
-          <ThemedText>{formatDate(trip.startDate)}</ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${trip.name}`}
+            style={[styles.deleteTripButton, deleting && styles.disabledButton]}
+            disabled={deleting}
+            onPress={confirmDeleteTrip}
+          >
+            <ThemedText style={styles.deleteTripButtonText}>
+              {deleting ? "Deleting..." : "Delete Trip"}
+            </ThemedText>
+          </Pressable>
         </View>
 
-        <View style={styles.detailRow}>
-          <ThemedText style={styles.label}>End</ThemedText>
+        {deleteError ? (
+          <ThemedText accessibilityRole="alert" style={styles.errorText}>
+            {deleteError}
+          </ThemedText>
+        ) : null}
+      </ThemedView>
 
-          <ThemedText>{formatDate(trip.endDate)}</ThemedText>
-        </View>
-      </View>
-    </ThemedView>
+      <ItineraryModal
+        trip={trip}
+        visible={modalVisible}
+        loading={itineraryLoading}
+        error={itineraryError}
+        itinerary={itinerary}
+        onClose={() => setModalVisible(false)}
+        onRetry={() => {
+          void openItinerary();
+        }}
+      />
+    </>
   );
+}
+
+function ItineraryModal({
+  trip,
+  visible,
+  loading,
+  error,
+  itinerary,
+  onClose,
+  onRetry,
+}: {
+  trip: Trip;
+  visible: boolean;
+  loading: boolean;
+  error: string | null;
+  itinerary: ItineraryDestination[];
+  onClose: () => void;
+  onRetry: () => void;
+}) {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.modalBackdrop}>
+        <ThemedView type="backgroundElement" style={styles.modalCard}>
+          <View style={styles.modalHeader}>
+            <View style={styles.modalTitleArea}>
+              <ThemedText type="title">{trip.name}</ThemedText>
+              <ThemedText style={styles.subtitle}>
+                {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
+              </ThemedText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.closeButton}
+              onPress={onClose}
+            >
+              <ThemedText style={styles.buttonText}>Close</ThemedText>
+            </Pressable>
+          </View>
+
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalContent}
+          >
+            {loading ? (
+              <View style={styles.modalLoading}>
+                <ActivityIndicator size="large" />
+                <ThemedText>Loading itinerary...</ThemedText>
+              </View>
+            ) : error ? (
+              <View style={styles.modalMessage}>
+                <ThemedText style={styles.errorText}>{error}</ThemedText>
+                <Pressable style={styles.retryButton} onPress={onRetry}>
+                  <ThemedText style={styles.buttonText}>Try Again</ThemedText>
+                </Pressable>
+              </View>
+            ) : itinerary.length === 0 ? (
+              <ThemedText>
+                No destinations have been added to this trip yet.
+              </ThemedText>
+            ) : (
+              itinerary.map((destination, index) => (
+                <View key={destination.id} style={styles.itineraryDestination}>
+                  <ThemedText style={styles.itineraryNumber}>
+                    Destination {index + 1}
+                  </ThemedText>
+                  <ThemedText type="subtitle">{destination.name}</ThemedText>
+                  {destination.location ? (
+                    <ThemedText style={styles.subtitle}>
+                      {destination.location}
+                    </ThemedText>
+                  ) : null}
+
+                  <View style={styles.activityList}>
+                    {destination.activities.length === 0 ? (
+                      <ThemedText style={styles.subtitle}>
+                        No activities scheduled.
+                      </ThemedText>
+                    ) : (
+                      destination.activities.map((activity) => (
+                        <View key={activity.id} style={styles.activityRow}>
+                          <View style={styles.activityDot} />
+                          <View style={styles.activityText}>
+                            <ThemedText style={styles.activityTitle}>
+                              {activity.title}
+                            </ThemedText>
+                            <ThemedText style={styles.subtitle}>
+                              {formatDateTime(activity.scheduledAt)}
+                            </ThemedText>
+                          </View>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                </View>
+              ))
+            )}
+          </ScrollView>
+        </ThemedView>
+      </View>
+    </Modal>
+  );
+}
+
+// =========================================================
+// WEB DATE INPUT
+// =========================================================
+
+function WebDateInput({
+  value,
+  onChange,
+  disabled,
+  min,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  min?: string;
+  ariaLabel: string;
+}) {
+  return createElement("input", {
+    type: "date",
+    value,
+    min,
+    disabled,
+    "aria-label": ariaLabel,
+    onChange: (event: any) => onChange(event.target.value),
+    style: {
+      width: "100%",
+      boxSizing: "border-box",
+      minHeight: 52,
+      padding: "12px 14px",
+      borderRadius: 12,
+      border: `1px solid ${Sunset.border}`,
+      backgroundColor: Sunset.panel,
+      color: Sunset.text,
+      fontSize: 16,
+      fontFamily: "inherit",
+      outline: "none",
+      colorScheme: "dark",
+    },
+  });
 }
 
 // =========================================================
 // DATE HELPERS
 // =========================================================
+
+function getTodayDateString() {
+  return dateToDateString(new Date());
+}
+
+function dateToDateString(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dateStringToDate(date: string) {
+  if (!date || !isValidDate(date)) {
+    return new Date();
+  }
+
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
 
 function formatDate(date: string | null) {
   if (!date) {
@@ -441,6 +895,19 @@ function formatDate(date: string | null) {
     month: "short",
     day: "numeric",
     year: "numeric",
+  });
+}
+
+function formatDateTime(date: string | null) {
+  if (!date) return "Not scheduled";
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return "Invalid date";
+  return parsedDate.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -510,7 +977,8 @@ const styles = StyleSheet.create({
 
   subtitle: {
     marginTop: 6,
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
 
   refreshButton: {
@@ -545,7 +1013,8 @@ const styles = StyleSheet.create({
   },
 
   formDescription: {
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
 
   formGroup: {
@@ -554,7 +1023,8 @@ const styles = StyleSheet.create({
 
   formLabel: {
     fontWeight: "600",
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
 
   input: {
@@ -569,6 +1039,20 @@ const styles = StyleSheet.create({
   dateField: {
     flex: 1,
     gap: 6,
+  },
+
+  datePickerButton: {
+    ...SunsetStyles.input,
+    justifyContent: "center",
+    minHeight: 52,
+  },
+
+  datePickerText: {
+    color: Sunset.text,
+  },
+
+  datePickerPlaceholder: {
+    color: Sunset.muted,
   },
 
   createButton: {
@@ -602,8 +1086,29 @@ const styles = StyleSheet.create({
     ...SunsetStyles.panel,
   },
 
+  tripCardMain: {
+    gap: 16,
+  },
+
   tripCardHeader: {
-    marginBottom: 16,
+    marginBottom: 0,
+  },
+
+  tripActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 16,
+  },
+
+  deleteTripButton: {
+    ...SunsetStyles.button,
+    ...SunsetStyles.danger,
+  },
+
+  deleteTripButtonText: {
+    ...SunsetStyles.buttonText,
   },
 
   tripDetails: {
@@ -618,8 +1123,50 @@ const styles = StyleSheet.create({
 
   label: {
     fontWeight: "600",
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.68)",
+    justifyContent: "center",
+    padding: 20,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 720,
+    maxHeight: "85%",
+    alignSelf: "center",
+    padding: 20,
+    ...SunsetStyles.panel,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 16,
+    marginBottom: 16,
+  },
+  modalTitleArea: { flex: 1 },
+  closeButton: { ...SunsetStyles.button },
+  modalScroll: { flexGrow: 0 },
+  modalContent: { gap: 16, paddingBottom: 8 },
+  modalLoading: { alignItems: "center", paddingVertical: 40, gap: 12 },
+  modalMessage: { gap: 12 },
+  itineraryDestination: { gap: 6, padding: 16, ...SunsetStyles.panel },
+  itineraryNumber: { color: Sunset.muted, fontWeight: "600", fontSize: 12 },
+  activityList: { gap: 12, marginTop: 10 },
+  activityRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  activityDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Sunset.peach,
+    marginTop: 7,
+  },
+  activityText: { flex: 1, gap: 2 },
+  activityTitle: { fontWeight: "600" },
 
   // -------------------------------------------------------
   // EMPTY / ERROR STATES
@@ -632,7 +1179,8 @@ const styles = StyleSheet.create({
 
   emptyText: {
     marginTop: 8,
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
 
   errorContainer: {

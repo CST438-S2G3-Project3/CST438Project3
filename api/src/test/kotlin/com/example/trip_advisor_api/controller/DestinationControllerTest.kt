@@ -50,6 +50,33 @@ class DestinationControllerTest {
     }
 
     @Test
+    fun `public endpoint lists destinations without authentication`() {
+        `when`(destinations.findAllByTripIdOrderByCreatedAtAscIdAsc(tripId))
+            .thenReturn(listOf(destination))
+
+        mvc.perform(get("$path/public"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(destinationId.toString()))
+            .andExpect(jsonPath("$[0].name").value("Park"))
+
+        verify(trips).findById(tripId)
+        verify(destinations).findAllByTripIdOrderByCreatedAtAscIdAsc(tripId)
+        verifyNoInteractions(accounts)
+    }
+
+    @Test
+    fun `public endpoint returns 404 when trip does not exist`() {
+        `when`(trips.findById(tripId)).thenReturn(Optional.empty())
+
+        mvc.perform(get("$path/public"))
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.detail").value("Trip not found"))
+
+        verifyNoInteractions(accounts, destinations, activities)
+    }
+
+    @Test
     fun `owner can create list edit and delete destinations`() {
         `when`(destinations.save(Destination(tripId = tripId, name = "Park", location = "San Francisco")))
             .thenReturn(destination)

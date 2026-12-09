@@ -3,10 +3,12 @@ import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
-  View } from "react-native";
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -22,6 +24,21 @@ type Trip = {
   endDate: string | null;
   createdAt: string | null;
 };
+
+type Destination = {
+  id: string;
+  tripId: string;
+  name: string;
+  location: string | null;
+};
+type Activity = {
+  id: string;
+  destinationId: string;
+  title: string;
+  scheduledAt: string | null;
+  createdAt: string;
+};
+type ItineraryDestination = Destination & { activities: Activity[] };
 
 export default function HomeScreen() {
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -193,24 +210,176 @@ export default function HomeScreen() {
 // =========================================================
 
 function TripCard({ trip }: { trip: Trip }) {
+  const [modalVisible, setModalVisible] = useState(false);
+  const [itinerary, setItinerary] = useState<ItineraryDestination[]>([]);
+  const [itineraryLoading, setItineraryLoading] = useState(false);
+  const [itineraryError, setItineraryError] = useState<string | null>(null);
+
+  const openItinerary = async () => {
+    setModalVisible(true);
+    setItineraryLoading(true);
+    setItineraryError(null);
+    try {
+      const destinationResponse = await apiFetch(
+        `/api/v1/trips/${encodeURIComponent(trip.id)}/destinations/public`,
+      );
+      if (!destinationResponse.ok)
+        throw new Error(
+          `Failed to load destinations. Server returned ${destinationResponse.status}.`,
+        );
+      const destinations: Destination[] = await destinationResponse.json();
+      const data = await Promise.all(
+        destinations.map(async (destination) => {
+          const response = await apiFetch(
+            `/api/v1/activities?destinationId=${encodeURIComponent(destination.id)}`,
+          );
+          if (!response.ok)
+            throw new Error(
+              `Failed to load activities for ${destination.name}. Server returned ${response.status}.`,
+            );
+          const activities: Activity[] = await response.json();
+          return {
+            ...destination,
+            activities: [...activities].sort((a, b) => {
+              if (!a.scheduledAt && !b.scheduledAt) return 0;
+              if (!a.scheduledAt) return 1;
+              if (!b.scheduledAt) return -1;
+              return a.scheduledAt.localeCompare(b.scheduledAt);
+            }),
+          };
+        }),
+      );
+      setItinerary(data);
+    } catch (err) {
+      console.error("Failed to load itinerary:", err);
+      setItineraryError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while loading the itinerary.",
+      );
+    } finally {
+      setItineraryLoading(false);
+    }
+  };
+
   return (
-    <ThemedView type="backgroundElement" style={styles.tripCard}>
-      <ThemedText type="subtitle">{trip.name}</ThemedText>
-
-      <View style={styles.tripDetails}>
-        <View style={styles.detailRow}>
-          <ThemedText style={styles.label}>Start</ThemedText>
-
-          <ThemedText>{formatDate(trip.startDate)}</ThemedText>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View itinerary for ${trip.name}`}
+        onPress={() => {
+          void openItinerary();
+        }}
+      >
+        <ThemedView type="backgroundElement" style={styles.tripCard}>
+          <View>
+            <ThemedText type="subtitle">{trip.name}</ThemedText>
+          </View>
+          <View style={styles.tripDetails}>
+            <View style={styles.detailRow}>
+              <ThemedText style={styles.label}>Start</ThemedText>
+              <ThemedText>{formatDate(trip.startDate)}</ThemedText>
+            </View>
+            <View style={styles.detailRow}>
+              <ThemedText style={styles.label}>End</ThemedText>
+              <ThemedText>{formatDate(trip.endDate)}</ThemedText>
+            </View>
+          </View>
+        </ThemedView>
+      </Pressable>
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <ThemedView type="backgroundElement" style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalTitleArea}>
+                <ThemedText type="title">{trip.name}</ThemedText>
+                <ThemedText style={styles.secondaryText}>
+                  {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
+                </ThemedText>
+              </View>
+              <Pressable
+                style={styles.closeButton}
+                onPress={() => setModalVisible(false)}
+              >
+                <ThemedText style={styles.buttonText}>Close</ThemedText>
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalContent}
+            >
+              {itineraryLoading ? (
+                <View style={styles.modalLoading}>
+                  <ActivityIndicator size="large" />
+                  <ThemedText>Loading itinerary...</ThemedText>
+                </View>
+              ) : itineraryError ? (
+                <View style={styles.modalMessage}>
+                  <ThemedText style={styles.errorText}>
+                    {itineraryError}
+                  </ThemedText>
+                  <Pressable
+                    style={styles.retryButton}
+                    onPress={() => {
+                      void openItinerary();
+                    }}
+                  >
+                    <ThemedText style={styles.buttonText}>Try Again</ThemedText>
+                  </Pressable>
+                </View>
+              ) : itinerary.length === 0 ? (
+                <ThemedText>
+                  No destinations have been added to this trip yet.
+                </ThemedText>
+              ) : (
+                itinerary.map((destination, index) => (
+                  <View
+                    key={destination.id}
+                    style={styles.itineraryDestination}
+                  >
+                    <ThemedText style={styles.itineraryNumber}>
+                      Destination {index + 1}
+                    </ThemedText>
+                    <ThemedText type="subtitle">{destination.name}</ThemedText>
+                    {destination.location ? (
+                      <ThemedText style={styles.secondaryText}>
+                        {destination.location}
+                      </ThemedText>
+                    ) : null}
+                    <View style={styles.activityList}>
+                      {destination.activities.length === 0 ? (
+                        <ThemedText style={styles.secondaryText}>
+                          No activities scheduled.
+                        </ThemedText>
+                      ) : (
+                        destination.activities.map((activity) => (
+                          <View key={activity.id} style={styles.activityRow}>
+                            <View style={styles.activityDot} />
+                            <View style={styles.activityText}>
+                              <ThemedText style={styles.activityTitle}>
+                                {activity.title}
+                              </ThemedText>
+                              <ThemedText style={styles.secondaryText}>
+                                {formatDateTime(activity.scheduledAt)}
+                              </ThemedText>
+                            </View>
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </ThemedView>
         </View>
-
-        <View style={styles.detailRow}>
-          <ThemedText style={styles.label}>End</ThemedText>
-
-          <ThemedText>{formatDate(trip.endDate)}</ThemedText>
-        </View>
-      </View>
-    </ThemedView>
+      </Modal>
+    </>
   );
 }
 
@@ -239,6 +408,19 @@ function formatDate(date: string | null) {
     month: "short",
     day: "numeric",
     year: "numeric",
+  });
+}
+
+function formatDateTime(date: string | null) {
+  if (!date) return "Not scheduled";
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return "Invalid date";
+  return parsedDate.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -284,7 +466,8 @@ const styles = StyleSheet.create({
 
   subtitle: {
     marginTop: Spacing.one,
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
 
   refreshButton: {
@@ -315,7 +498,8 @@ const styles = StyleSheet.create({
   },
 
   secondaryText: {
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
 
   tripCard: {
@@ -336,8 +520,51 @@ const styles = StyleSheet.create({
 
   label: {
     fontWeight: "600",
-    opacity: 1, color: Sunset.muted,
+    opacity: 1,
+    color: Sunset.muted,
   },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.68)",
+    justifyContent: "center",
+    padding: 20,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 720,
+    maxHeight: "85%",
+    alignSelf: "center",
+    padding: 20,
+    ...SunsetStyles.panel,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 16,
+    marginBottom: 16,
+  },
+  modalTitleArea: { flex: 1 },
+  closeButton: { ...SunsetStyles.button },
+  modalScroll: { flexGrow: 0 },
+  modalContent: { gap: 16, paddingBottom: 8 },
+  modalLoading: { alignItems: "center", paddingVertical: 40, gap: 12 },
+  modalMessage: { gap: 12 },
+  errorText: { color: "#ffa9c1" },
+  itineraryDestination: { gap: 6, padding: 16, ...SunsetStyles.panel },
+  itineraryNumber: { color: Sunset.muted, fontWeight: "600", fontSize: 12 },
+  activityList: { gap: 12, marginTop: 10 },
+  activityRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  activityDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Sunset.peach,
+    marginTop: 7,
+  },
+  activityText: { flex: 1, gap: 2 },
+  activityTitle: { fontWeight: "600" },
 
   centered: {
     flex: 1,
