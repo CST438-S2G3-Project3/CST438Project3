@@ -49,20 +49,35 @@ class ActivityControllerTest {
     }
 
     @Test
-    fun `GET all activities should return 200 OK and a list of activities`() {
+    fun `GET activities by destination should be public and return 200 OK`() {
+        val destinationId = UUID.randomUUID()
         val fakeActivity = Activity(
             id = UUID.randomUUID(),
-            destinationId = UUID.randomUUID(),
+            destinationId = destinationId,
             title = "Mocked Test Activity",
             scheduledAt = OffsetDateTime.now(),
             createdAt = OffsetDateTime.now()
         )
 
-        `when`(activityRepository.findAll()).thenReturn(listOf(fakeActivity))
+        `when`(activityRepository.findByDestinationId(destinationId))
+            .thenReturn(listOf(fakeActivity))
 
-        mockMvc.perform(get("/api/v1/activities").header("Authorization", "Bearer valid-token"))
+        mockMvc.perform(
+            get("/api/v1/activities")
+                .param("destinationId", destinationId.toString())
+        )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0].title").value("Mocked Test Activity"))
+
+        verify(activityRepository).findByDestinationId(destinationId)
+    }
+
+    @Test
+    fun `GET activities requires destinationId`() {
+        mockMvc.perform(get("/api/v1/activities"))
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(activityRepository)
     }
 
     @Test
@@ -122,10 +137,9 @@ class ActivityControllerTest {
     }
 
     @Test
-    fun `all activity routes reject requests without authentication`() {
+    fun `protected activity routes reject requests without authentication`() {
         val activityId = UUID.randomUUID()
         val requests = listOf(
-            get("/api/v1/activities"),
             get("/api/v1/activities/destinations"),
             get("/api/v1/activities/$activityId"),
             post("/api/v1/activities")

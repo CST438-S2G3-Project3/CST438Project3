@@ -38,6 +38,15 @@ class DestinationService(
         )
     }
 
+    /** Returns destinations for any existing trip for the public itinerary view. */
+    @Transactional(readOnly = true)
+    fun listPublicDestinations(tripId: UUID): List<Destination> {
+        if (!tripRepository.existsById(tripId)) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Trip not found")
+        }
+        return destinationRepository.findAllByTripIdOrderByCreatedAtAscIdAsc(tripId)
+    }
+
     /** Returns the owner's destinations ordered by creation time and ID. */
     @Transactional(readOnly = true)
     fun listDestinations(tripId: UUID, signedInUserId: UUID): List<Destination> {

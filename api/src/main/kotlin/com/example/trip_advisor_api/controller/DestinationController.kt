@@ -17,6 +17,11 @@ class DestinationController(
     private val service: DestinationService,
     private val accountService: AccountService
 ) {
+    @GetMapping("/public")
+    fun listPublic(
+        @PathVariable("tripId") tripId: UUID
+    ): List<Destination> = service.listPublicDestinations(tripId)
+
     @GetMapping
     fun list(
         @PathVariable("tripId") tripId: UUID,
