@@ -38,6 +38,8 @@ yarn-error.*
 
 example
 
+coverage
+
 # generated native folders
 /ios
 /android
