@@ -1,5 +1,8 @@
+import { PalmLogo } from "@/components/sunset-art";
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { Link, router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -21,7 +24,8 @@ export function Navbar() {
   return (
     <ThemedView style={styles.navbar}>
       <Link href="/home" asChild>
-        <Pressable>
+        <Pressable style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <PalmLogo />
           <ThemedText type="subtitle" style={styles.brand}>
             Trip Advisor
           </ThemedText>
@@ -65,44 +69,36 @@ const styles = StyleSheet.create({
   navbar: {
     width: "100%",
     minHeight: 64,
-
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
-
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-
-    borderBottomWidth: 1,
-    borderBottomColor: "#333",
+    backgroundColor: "rgba(25, 15, 36, 0.96)", borderBottomColor: Sunset.pink, borderBottomWidth: 2, gap: 12, paddingVertical: 14,
   },
 
   brand: {
     fontWeight: "700",
+    fontSize: 25, lineHeight: 32, letterSpacing: -0.6,
   },
 
   links: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: Spacing.three,
+    gap: 6,
   },
 
   link: {
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.one,
+    minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: 10,
   },
 
   logoutButton: {
-    backgroundColor: "#dc2626",
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.two,
+    ...SunsetStyles.button,
   },
 
   logoutText: {
-    color: "#ffffff",
-    fontWeight: "600",
+    ...SunsetStyles.buttonText,
   },
 });

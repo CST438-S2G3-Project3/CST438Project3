@@ -1,5 +1,8 @@
+import { PalmLogo } from "@/components/sunset-art";
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { SunsetStyles } from "@/constants/sunset";
 import { useState } from 'react';
-import { ActivityIndicator, Button, Pressable, Text, StyleSheet } from 'react-native';
+import { ActivityIndicator, Text, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,7 +13,7 @@ import { signInWithGitHub, handleGoogleSignIn } from '@/lib/githubAuth';
 import { useAuthSession } from '@/hooks/use-auth-session';
 
 export default function LoginScreen() {
-    const { isSignedIn, isAuthReady } = useAuthSession();
+    const { isAuthReady } = useAuthSession();
 
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
@@ -51,6 +54,7 @@ export default function LoginScreen() {
     return (
         <ThemedView style={styles.container}>
             <SafeAreaView style={styles.content}>
+                <PalmLogo size={80} />
                 <ThemedText type="title">Welcome</ThemedText>
 
                 <ThemedText>
@@ -79,7 +83,7 @@ export default function LoginScreen() {
                     disabled={loading}
                     style={styles.authButton}
                     onPress={() =>
-                        signIn(signInWithGitHub, 'Google')
+                        signIn(handleGoogleSignIn, 'Google')
                     }>
                         <Text style={styles.authButtonText}>
                             {loading
@@ -104,19 +108,19 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        flex: 1,
-        width: '100%',
-        maxWidth: 600,
-        alignSelf: 'center',
-        justifyContent: 'center',
-        padding: Spacing.four,
-        gap: Spacing.three,
-    },
+    flex: 1,
+    width: '100%',
+    alignSelf: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+    gap: Spacing.three,
+    maxWidth: 560,
+  },
     card: {
-        padding: Spacing.four,
-        borderRadius: Spacing.three,
-        gap: Spacing.three,
-    },
+    padding: Spacing.four,
+    gap: Spacing.three,
+    ...SunsetStyles.panel,
+  },
     centered: {
         flex: 1,
         alignItems: 'center',
@@ -124,15 +128,10 @@ const styles = StyleSheet.create({
         gap: Spacing.three,
     },
     authButton: {
-        backgroundColor: '#005A9C',
-        borderRadius: 6,
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        alignItems: 'center',
-    },
+    ...SunsetStyles.button,
+  },
     authButtonText: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: '600',
-    },
+    fontSize: 16,
+    ...SunsetStyles.buttonText,
+  },
 });

@@ -1,13 +1,13 @@
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
-} from "react-native";
+  TextInput } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
@@ -281,8 +281,8 @@ export default function AccountScreen() {
     styles.input,
     {
       color: theme.text,
-      backgroundColor: theme.background,
-      borderColor: theme.textSecondary,
+      backgroundColor: Sunset.field,
+      borderColor: Sunset.border,
     },
   ];
 
@@ -354,7 +354,7 @@ export default function AccountScreen() {
             ]}
           >
             <ThemedView type="backgroundSelected" style={styles.buttonInner}>
-              <ThemedText type="smallBold">
+              <ThemedText type="smallBold" style={SunsetStyles.buttonText}>
                 {saving ? "Saving..." : "Save Profile"}
               </ThemedText>
             </ThemedView>
@@ -404,7 +404,7 @@ export default function AccountScreen() {
             ]}
           >
             <ThemedView type="backgroundSelected" style={styles.buttonInner}>
-              <ThemedText type="smallBold">
+              <ThemedText type="smallBold" style={SunsetStyles.buttonText}>
                 {saving ? "Saving..." : "Update password"}
               </ThemedText>
             </ThemedView>
@@ -466,22 +466,16 @@ const styles = StyleSheet.create({
   },
   section: {
     padding: Spacing.four,
-    borderRadius: Spacing.three,
     gap: Spacing.two,
+    ...SunsetStyles.panel,
   },
   dangerSection: {
     padding: Spacing.four,
-    borderRadius: Spacing.three,
     gap: Spacing.two,
-    borderWidth: 1,
-    borderColor: "#b91c1c",
+    ...SunsetStyles.panel, borderColor: "#d96a92",
   },
   input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    ...SunsetStyles.input,
   },
   bioInput: {
     minHeight: 120,
@@ -492,22 +486,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   buttonInner: {
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.three,
+    ...SunsetStyles.button,
   },
 
   deleteButton: {
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.two,
-    backgroundColor: "#b91c1c",
+    ...SunsetStyles.button, ...SunsetStyles.danger,
   },
 
   deleteButtonText: {
-    color: "#ffffff",
+    color: Sunset.text,
   },
 });

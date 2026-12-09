@@ -1,7 +1,9 @@
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { Sunset, SunsetStyles } from "@/constants/sunset";
 import { useState } from "react";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -133,20 +135,48 @@ export function DestinationPicker({ value, onChange, onSave, saveLabel, saveDisa
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: {
+    flex: 1,
+    backgroundColor: "#20162e",
+  },
   modalContent: { flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", padding: 20, gap: 16 },
   header: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingBottom: 32 },
-  tile: { flexBasis: 260, flexGrow: 1, maxWidth: 520, padding: 12, gap: 10, borderWidth: 2, borderColor: "#777", borderRadius: 12 },
-  selected: { borderColor: "#3b82f6" },
+  tile: {
+    flexBasis: 260,
+    flexGrow: 1,
+    maxWidth: 520,
+    padding: 12,
+    gap: 10,
+    ...SunsetStyles.panel,
+  },
+  selected: {
+    borderColor: Sunset.peach,
+  },
   photoBlock: { gap: 10 },
-  photo: { width: "100%", height: 180, borderRadius: 10 },
+  photo: {
+    width: "100%",
+    height: 180,
+    borderRadius: 14,
+  },
   fallback: { height: 180, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  credit: { color: "#8ba9d9", fontSize: 12, textDecorationLine: "underline" },
-  button: { backgroundColor: "#2563eb", borderRadius: 8, padding: 12, alignItems: "center" },
+  credit: {
+    fontSize: 12,
+    textDecorationLine: "underline",
+    color: "#e4b7f5",
+  },
+  button: {
+    padding: 12,
+    ...SunsetStyles.button,
+  },
   formActions: { flexDirection: "row", alignItems: "stretch", gap: 12 },
   formActionButton: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: "center" },
-  buttonText: { color: "#fff", fontWeight: "600", textAlign: "center" },
-  search: { borderWidth: 1, borderColor: "#777", borderRadius: 8, padding: 12 },
+  buttonText: {
+    ...SunsetStyles.buttonText,
+  },
+  search: {
+    padding: 12,
+    ...SunsetStyles.input,
+  },
   disabled: { opacity: 0.5 },
 });

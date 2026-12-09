@@ -1,8 +1,9 @@
+import { SunsetPressable as Pressable } from "@/components/sunset-pressable";
+import { SunsetStyles } from "@/constants/sunset";
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, View,
-} from "react-native";
+  ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -50,7 +51,7 @@ function Action({ label, onPress, disabled = false, danger = false }: {
       onPress={onPress}
       style={[styles.button, danger && styles.danger, disabled && styles.disabled]}
     >
-      <ThemedText style={styles.buttonText}>{label}</ThemedText>
+      <ThemedText style={[styles.buttonText, danger && { color: "#fff5ed" }]}>{label}</ThemedText>
     </Pressable>
   );
 }
@@ -309,13 +310,30 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   page: { width: "100%", maxWidth: 900, alignSelf: "center", padding: 24, gap: 18, paddingBottom: 48 },
   section: { gap: 16 },
-  card: { padding: 20, borderRadius: 14, gap: 12 },
+  card: {
+    padding: 20,
+    gap: 12,
+    ...SunsetStyles.panel,
+  },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
-  button: { backgroundColor: "#2563eb", borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  buttonText: { color: "#fff", fontWeight: "600" },
-  danger: { backgroundColor: "#b91c1c" },
+  button: {
+    ...SunsetStyles.button,
+  },
+  buttonText: {
+    ...SunsetStyles.buttonText,
+  },
+  danger: {
+    ...SunsetStyles.danger,
+  },
   disabled: { opacity: 0.5 },
-  trip: { borderWidth: 2, borderColor: "#777", borderRadius: 8, padding: 12 },
-  selectedTrip: { borderColor: "#3b82f6" },
-  error: { color: "#ef4444" },
+  trip: {
+    padding: 12,
+    ...SunsetStyles.panel, borderRadius: 12,
+  },
+  selectedTrip: {
+    ...SunsetStyles.selected,
+  },
+  error: {
+    color: "#ffa9c1",
+  },
 });

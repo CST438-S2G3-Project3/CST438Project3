@@ -7,3 +7,12 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* Keyboard feedback stays visible against both panels and the sunset. */
+:root { color-scheme: dark; }
+body { background: #17132e; }
+[role="button"]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid #ffc18b !important; outline-offset: 3px;
+}
+input::placeholder, textarea::placeholder { color: #d6bdd7; opacity: 1; }
+::selection { background: #ff83b5; color: #26132f; }
