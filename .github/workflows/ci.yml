@@ -29,6 +29,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            api/**/*.gradle*
+            api/gradle/wrapper/gradle-wrapper.properties
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
