@@ -6,6 +6,9 @@ A full-stack trip planning application built with Spring Boot (Kotlin), React Na
 ## Quick Start
 
 This repository contains everything you need to run the application locally. We use Docker Compose to simplify the setup process.
+You can also open the application on Render using the following links:
+  API: https://cst438project3-api.onrender.com
+  Front End: https://cst438project3.onrender.com
 
 1. **Clone the repository:** `[git clone https://github.com/your-username/CST438Project3.git](https://github.com/CST438-S2G3-Project3/CST438Project3.git)`
 2. For the .env set up you can ask one of use for the necessary passwords
